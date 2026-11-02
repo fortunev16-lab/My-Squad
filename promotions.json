@@ -1,0 +1,20 @@
+{
+  "promotions": {
+    "your_app_id_001": {
+      "title": "Hacker Typer Pro ⌨️",
+      "desc": "Master the terminal. Top 100 users get a private skin.",
+      "image": "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=800",
+      "link": "https://google.com",
+      "reward": 750,
+      "type": "APP"
+    },
+    "your_creator_id_002": {
+      "title": "New Track: 'PULSE' 🎵",
+      "desc": "Listen on Spotify. Share for double points!",
+      "image": "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=800",
+      "link": "https://spotify.com",
+      "reward": 300,
+      "type": "SONG"
+    }
+  }
+}

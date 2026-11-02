@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My Squad</string>
+    <string name="sync_service_title">My Squad Community</string>
+    <string name="sync_service_body">Connecting with the squad...</string>
+</resources>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Squad: build your community, one streak at a time</title>
+    <meta name="description" content="My Squad is a free Android app for people 18 to 25. Track squad points and streaks, climb the Top 10, and discover what's worth sharing.">
+    <meta name="theme-color" content="#0b1030">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫧</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root{
+          --night:#0b1030; --deep:#16256b; --teal:#22c8c4; --cyan:#19a9d6;
+          --coral:#ff6b5e; --butter:#ffd166; --cloud:#eaf6ff; --ink:#f3f8ff; --muted:#a9bde6;
+          --display:'Baloo 2','Trebuchet MS',system-ui,sans-serif;
+          --body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+        }
+        *{box-sizing:border-box;margin:0}
+        html{scroll-behavior:smooth}
+        body{font-family:var(--body);font-weight:500;color:var(--ink);line-height:1.6;background:
+          radial-gradient(900px 500px at 85% -5%,rgba(34,200,196,.28),transparent 60%),
+          radial-gradient(700px 500px at 0% 30%,rgba(255,107,94,.16),transparent 60%),
+          linear-gradient(180deg,#0b1030 0%,#121c5a 55%,#0b1030 100%);
+          overflow-x:hidden;min-height:100vh}
+        a{color:inherit}
+        :focus-visible{outline:3px solid var(--butter);outline-offset:4px;border-radius:12px}
+        .stars{position:fixed;inset:0;pointer-events:none;z-index:0;
+          background-image:radial-gradient(2px 2px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 8%,#cfe9ff,transparent),radial-gradient(2px 2px at 58% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 76% 12%,#fff,transparent),radial-gradient(2px 2px at 90% 38%,#cfe9ff,transparent),radial-gradient(1.5px 1.5px at 6% 60%,#fff,transparent),radial-gradient(2px 2px at 44% 70%,#cfe9ff,transparent),radial-gradient(1.5px 1.5px at 94% 82%,#fff,transparent);
+          animation:twinkle 5s ease-in-out infinite alternate}
+        @keyframes twinkle{from{opacity:.45}to{opacity:1}}
+        .moon{position:absolute;top:70px;left:46%;width:64px;height:64px;border-radius:50%;box-shadow:inset -18px 6px 0 0 #ffe9a8;transform:rotate(-20deg);opacity:.9;filter:drop-shadow(0 0 18px rgba(255,233,168,.55))}
+        main,header,footer{position:relative;z-index:1}
+        .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+        /* nav */
+        nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0;flex-wrap:wrap;gap:16px}
+        .brand{font-family:var(--display);font-weight:800;font-size:1.5rem;text-decoration:none;display:flex;align-items:center;gap:10px}
+        .brand svg{width:34px;height:40px}
+        .nav-links{display:flex;align-items:center;gap:20px}
+        .nav-link{font-weight:700;color:var(--muted);text-decoration:none;transition:color .15s}
+        .nav-link:hover{color:var(--ink)}
+        .contact-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);color:var(--ink);font-family:var(--body);font-weight:700;font-size:.95rem;text-decoration:none;transition:all .15s ease}
+        .contact-btn:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4);transform:translateY(-1px)}
+
+        /* hero */
+        .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:center;padding:30px 0 90px}
+        h1{font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,6.4vw,4.8rem);line-height:1.02;letter-spacing:-.01em}
+        .lede{font-size:1.2rem;color:var(--muted);max-width:30em;margin:22px 0 34px}
+        .cta-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+        .cta{display:inline-flex;align-items:center;gap:16px;text-decoration:none;font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,3.4vw,2.1rem);color:#3a0d08;
+          background:linear-gradient(180deg,#ff8a7a,var(--coral));padding:22px 40px 22px 26px;border-radius:999px;
+          box-shadow:0 8px 0 #c43f33,0 22px 40px rgba(255,107,94,.45);transition:transform .12s,box-shadow .12s;animation:pulse 2.6s ease-in-out infinite}
+        .cta:hover{transform:translateY(-2px)}
+        .cta:active{transform:translateY(7px) scale(.98,.94);box-shadow:0 1px 0 #c43f33,0 6px 14px rgba(255,107,94,.4);animation:none}
+        .cta .ico{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+        .cta .ico svg{width:30px;height:30px;stroke:var(--coral)}
+        @keyframes pulse{0%,100%{box-shadow:0 8px 0 #c43f33,0 22px 40px rgba(255,107,94,.45)}50%{box-shadow:0 8px 0 #c43f33,0 22px 60px rgba(255,107,94,.8)}}
+        .fine{color:var(--muted);font-size:1rem;max-width:30em}
+        .fine strong{color:var(--ink)}
+
+        /* mascot stage */
+        .stage{position:relative;height:480px}
+        .cloud{position:absolute;background:var(--cloud);border-radius:999px;box-shadow:inset 0 -10px 18px rgba(120,160,220,.35),0 14px 30px rgba(0,0,0,.25);animation:drift 14s ease-in-out infinite alternate}
+        .cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%;box-shadow:inherit}
+        .cloud:before{width:55%;height:150%;left:12%;bottom:30%}
+        .cloud:after{width:45%;height:120%;right:10%;bottom:35%}
+        .c1{width:230px;height:62px;left:6%;bottom:6%}
+        .c2{width:150px;height:44px;right:2%;top:12%;animation-duration:11s;animation-direction:alternate-reverse}
+        .c3{width:120px;height:36px;left:0;top:28%;animation-duration:17s;opacity:.85}
+        @keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+        .buddy{position:absolute;filter:drop-shadow(0 18px 18px rgba(0,0,0,.35));opacity:0;animation:drop .9s cubic-bezier(.3,1.6,.5,1) forwards,bob 4s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + .9s)}
+        .buddy svg{width:100%;height:auto;display:block;overflow:visible}
+        .b1{width:190px;left:30%;top:14%;--d:.2s;--a:#5be6e0;--b:#12908f}
+        .b2{width:140px;left:2%;top:44%;--d:.55s;--a:#ff9b8f;--b:#e0453a}
+        .b3{width:125px;right:2%;top:46%;--d:.85s;--a:#ffe08a;--b:#e3a12a}
+        @keyframes drop{from{opacity:0;transform:translateY(-120px) scale(.8)}to{opacity:1;transform:none}}
+        @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
+        .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+        @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+        .chip{position:absolute;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:10px 16px;font-weight:800;font-size:.95rem;animation:bob 5s ease-in-out infinite}
+        .chip small{display:block;color:var(--muted);font-weight:700;font-size:.78rem}
+        .k1{left:0;top:8%;animation-delay:-1s}.k2{right:0;top:30%;animation-delay:-2.5s}.k3{left:34%;bottom:0;animation-delay:-4s}
+
+        /* sections */
+        section{padding:70px 0}
+        h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.4vw,3rem);line-height:1.1;margin-bottom:14px}
+        .sub{color:var(--muted);font-size:1.1rem;max-width:36em;margin-bottom:38px}
+        .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+        .card{border-radius:34px;padding:28px 26px 30px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+        .card:nth-child(1){border-radius:34px 34px 70px 34px;background:linear-gradient(160deg,rgba(34,200,196,.4),rgba(25,169,214,.2))}
+        .card:nth-child(2){border-radius:34px 70px 34px 34px}
+        .card:nth-child(3){border-radius:70px 34px 34px 34px;background:linear-gradient(160deg,rgba(255,107,94,.28),rgba(255,107,94,.06))}
+        .card .em{font-size:2.4rem;line-height:1;display:block;margin-bottom:10px}
+        .card h3{font-family:var(--display);font-size:1.5rem;margin-bottom:6px}
+        .card p{color:#d4e2ff}
+
+        .steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:16px;counter-reset:s}
+        .steps li{counter-increment:s;position:relative;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:56px 18px 20px}
+        .steps li:before{content:counter(s);position:absolute;top:-18px;left:18px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:1.3rem;color:#3a2a00;background:radial-gradient(circle at 35% 30%,#fff2b8,var(--butter) 60%,#e3a12a);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+        .steps b{display:block;font-family:var(--display);font-size:1.15rem;margin-bottom:4px}
+        .steps span{color:#d4e2ff;font-size:.95rem;display:block}
+        .note{margin-top:26px;color:var(--muted);max-width:44em}
+
+        .honest{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+        .honest .card h3{display:flex;gap:10px;align-items:center}
+        .final{text-align:center;padding:60px 0 90px}
+        .final .cta-wrap{align-items:center;margin-top:30px}
+        .final .buddy{position:relative;display:inline-block;width:120px;opacity:1;animation:bob 4s ease-in-out infinite}
+        footer{padding:30px 0 50px;color:var(--muted);font-size:.95rem;border-top:1px solid rgba(255,255,255,.12)}
+        footer .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+
+        @media (max-width:900px){
+          .hero{grid-template-columns:1fr;padding-bottom:50px}
+          .stage{height:400px;order:-1;max-width:420px;margin:0 auto;width:100%}
+          .b1{width:150px;left:32%}.b2{width:110px}.b3{width:100px}
+          .moon{display:none}
+          .feat,.honest{grid-template-columns:1fr}
+          .steps{grid-template-columns:1fr 1fr}
+          .steps li:last-child{grid-column:1/-1}
+        }
+        @media (max-width:520px){
+          .cta{padding:18px 28px 18px 18px;gap:12px}
+          .cta .ico{width:46px;height:46px}
+          .steps{grid-template-columns:1fr}
+        }
+        @media (prefers-reduced-motion:reduce){
+          *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+          .buddy{opacity:1}
+        }
+    </style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <radialGradient id="body" cx=".35" cy=".28" r=".85">
+            <stop offset="0" stop-color="var(--a)"/><stop offset="1" stop-color="var(--b)"/>
+        </radialGradient>
+    </defs>
+    <symbol id="buddy" viewBox="0 0 120 140">
+        <ellipse cx="60" cy="130" rx="30" ry="6" fill="rgba(0,0,0,.18)"/>
+        <ellipse cx="14" cy="84" rx="12" ry="17" fill="url(#body)" transform="rotate(20 14 84)"/>
+        <ellipse cx="106" cy="84" rx="12" ry="17" fill="url(#body)" transform="rotate(-20 106 84)"/>
+        <ellipse cx="42" cy="124" rx="16" ry="10" fill="url(#body)"/>
+        <ellipse cx="78" cy="124" rx="16" ry="10" fill="url(#body)"/>
+        <ellipse cx="60" cy="76" rx="50" ry="54" fill="url(#body)"/>
+        <ellipse cx="40" cy="42" rx="17" ry="10" fill="#fff" opacity=".35" transform="rotate(-30 40 42)"/>
+        <g class="eye"><ellipse cx="42" cy="72" rx="9" ry="11" fill="#fff"/><circle cx="44" cy="74" r="5.5" fill="#1a1440"/><circle cx="46" cy="71" r="2" fill="#fff"/></g>
+        <g class="eye"><ellipse cx="78" cy="72" rx="9" ry="11" fill="#fff"/><circle cx="80" cy="74" r="5.5" fill="#1a1440"/><circle cx="82" cy="71" r="2" fill="#fff"/></g>
+        <ellipse cx="30" cy="92" rx="8" ry="5" fill="#ff7a9a" opacity=".55"/>
+        <ellipse cx="90" cy="92" rx="8" ry="5" fill="#ff7a9a" opacity=".55"/>
+        <path d="M48 92 Q60 106 72 92 Q60 97 48 92Z" fill="#1a1440"/>
+    </symbol>
+</svg>
+
+<header>
+    <div class="wrap">
+        <nav>
+            <a class="brand" href="#top"><svg viewBox="0 0 120 140" style="--a:#5be6e0;--b:#12908f" aria-hidden="true"><use href="#buddy"/></svg>My Squad</a>
+            <div class="nav-links">
+                <a class="nav-link" href="#install">How to install</a>
+                <a class="contact-btn" href="mailto:my.squad.global@gmail.com">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    Contact Us
+                </a>
+            </div>
+        </nav>
+    </div>
+</header>
+
+<main id="top">
+    <div class="wrap">
+        <div class="hero">
+            <div>
+                <h1>Your squad is waiting for you.</h1>
+                <p class="lede">My Squad is a free Android app for people 18 to 25. Build streaks, collect squad points, climb the Top 10, and find things worth sharing with your community.</p>
+                <div class="cta-wrap">
+                    <a class="cta" data-download href="https://github.com/fortunev16-lab/My-Squad/releases/download/omega/My.squad.apk">
+                        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></span>
+                        Download My Squad
+                    </a>
+                    <p class="fine"><strong>Free for Android.</strong> Direct APK download from GitHub Releases. Install takes about a minute; the steps are below.</p>
+                </div>
+            </div>
+
+            <div class="stage" aria-hidden="true">
+                <span class="moon"></span>
+                <div class="cloud c3"></div><div class="cloud c2"></div><div class="cloud c1"></div>
+                <div class="buddy b1"><svg viewBox="0 0 120 140"><use href="#buddy"/><path d="M30 34 Q60 -6 90 34 Q60 22 30 34Z" fill="#ff6b5e"/><circle cx="60" cy="8" r="7" fill="#ffd166"/></svg></div>
+                <div class="buddy b2"><svg viewBox="0 0 120 140"><use href="#buddy"/><path d="M60 24 Q52 4 40 8 Q50 12 60 24Z M60 24 Q68 4 80 8 Q70 12 60 24Z" fill="#22c8c4"/></svg></div>
+                <div class="buddy b3"><svg viewBox="0 0 120 140"><use href="#buddy"/><path d="M60 22 L60 4" stroke="#1a1440" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="4" r="7" fill="#ff6b5e"/></svg></div>
+                <div class="chip k1">🔥 1 day<small>streak</small></div>
+                <div class="chip k2">#6<small>in our community</small></div>
+                <div class="chip k3">+2<small>squad points</small></div>
+            </div>
+        </div>
+    </div>
+
+    <section>
+        <div class="wrap">
+            <h2>What you get inside</h2>
+            <p class="sub">A home screen that shows your points, your streak and your place in the community, plus a few ways to find your people.</p>
+            <div class="feat">
+                <div class="card"><span class="em">⚡</span><h3>Points and streaks</h3><p>Open the app, keep your streak alive and watch your squad points grow. Share your score with friends in one tap.</p></div>
+                <div class="card"><span class="em">🧭</span><h3>Explore</h3><p>Find things worth your time and share what you love, like a song you're proud of or a project you want seen.</p></div>
+                <div class="card"><span class="em">🏆</span><h3>Top 10</h3><p>See who is leading your community and where you rank. Every point moves you up.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="install">
+        <div class="wrap">
+            <h2>Install it in five steps</h2>
+            <p class="sub">My Squad installs directly from our official release file, so Android will ask for your OK once. That is normal for direct app downloads.</p>
+            <ol class="steps">
+                <li><b>Download</b><span>Tap the big button. Your phone saves the file.</span></li>
+                <li><b>Open the file</b><span>Tap the download notification, or find it in your Files app.</span></li>
+                <li><b>Allow this source</b><span>If Android says the source is blocked, tap Settings and switch on "Allow from this source". This only applies to the app you opened the file with, such as Chrome or Files.</span></li>
+                <li><b>Tap Install</b><span>Go back and tap Install again.</span></li>
+                <li><b>Open My Squad</b><span>Say hi to your squad.</span></li>
+            </ol>
+            <p class="note">These steps are for Android 8.0 and newer. On older phones the option lives under Settings, then Security.</p>
+        </div>
+    </section>
+
+    <section>
+        <div class="wrap">
+            <h2>Good to know before you download</h2>
+            <p class="sub">Here is exactly what you are getting.</p>
+            <div class="honest">
+                <div class="card"><h3>📦 Not on the Play Store</h3><p>My Squad is delivered directly via GitHub Releases. Download it directly from this page for the official release.</p></div>
+
+            </div>
+        </div>
+    </section>
+
+    <section class="final">
+        <div class="wrap">
+            <div class="buddy" aria-hidden="true" style="--a:#ffe08a;--b:#e3a12a"><svg viewBox="0 0 120 140"><use href="#buddy"/></svg></div>
+            <h2>Ready to join the squad?</h2>
+            <div class="cta-wrap">
+                <a class="cta" data-download href="https://github.com/fortunev16-lab/My-Squad/releases/download/omega/My.squad.apk">
+                    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></span>
+                    Download My Squad
+                </a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="wrap">
+        <span>© My Squad</span>
+        <a class="nav-link" href="mailto:my.squad.global@gmail.com">Contact Us: my.squad.global@gmail.com</a>
+    </div>
+</footer>
+
+<script>
+    var DOWNLOAD_URL = "https://github.com/fortunev16-lab/My-Squad/releases/download/omega/My.squad.apk";
+    document.querySelectorAll("[data-download]").forEach(function(a){a.href=DOWNLOAD_URL;a.rel="noopener"});
+</script>
+</body>
+</html>

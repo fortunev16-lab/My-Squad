@@ -317,11 +317,16 @@ class DashboardPage extends StatelessWidget {
                     } else {
                       final success = await provider.toggle(true);
                       if (success && context.mounted) {
-                        checkAndShowReferralDialog(context);
+                        showWaveConnectedDialog(context, onDismiss: () {
+                          checkAndShowReferralDialog(context);
+                        });
                       }
                     }
                   } else {
-                    await provider.toggle(false);
+                    final success = await provider.toggle(false);
+                    if (success && context.mounted) {
+                      showWaveDisconnectedDialog(context);
+                    }
                   }
                 },
               ),
@@ -882,6 +887,182 @@ class ProfilePage extends StatelessWidget {
 }
 
 // Helper Utilities and Dialogs
+void showWaveConnectedDialog(BuildContext context, {VoidCallback? onDismiss}) {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.3), width: 1.5),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.cyanAccent.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.waves_rounded, color: Colors.cyanAccent, size: 40),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "YOU'RE ON THE WAVE 🌊",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  "You're officially live and connected to the My Squad network! You are now earning Pulse Points towards the \$60 Prize Pool.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, color: Colors.cyanAccent, size: 20),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          "You have full control: turn off the wave anytime simply by sliding the toggle switch off.",
+                          style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    if (onDismiss != null) onDismiss();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.cyanAccent,
+                    foregroundColor: Colors.black,
+                    minimumSize: const Size(double.infinity, 52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: const Text("GOT IT, LET'S GO 🚀", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void showWaveDisconnectedDialog(BuildContext context) {
+  showDialog(
+    context: context,
+    builder: (dialogContext) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.15), width: 1.5),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.power_settings_new_rounded, color: Colors.orangeAccent, size: 40),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "YOU'VE LEFT THE WAVE ⚡",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  "You have disconnected from the My Squad community network. Your background wave is now paused.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          "Slide the toggle switch back on anytime to resume earning points & keeping your streak active!",
+                          style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white12,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: const Text("UNDERSTOOD", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 Future<void> checkAndShowReferralDialog(BuildContext context) async {
   final prefs = await SharedPreferences.getInstance();
   final bool referralDone = prefs.getBool('referral_processed') ?? false;
@@ -991,7 +1172,9 @@ void showSquadProfileSetup(BuildContext context, SyncProvider provider) {
               
               final success = await provider.toggle(true);
               if (success && dialogContext.mounted) {
-                checkAndShowReferralDialog(dialogContext);
+                showWaveConnectedDialog(dialogContext, onDismiss: () {
+                  checkAndShowReferralDialog(dialogContext);
+                });
               }
             }
           },
@@ -1102,7 +1285,9 @@ void showSquadLegalSheet(BuildContext context, SyncProvider provider) {
                 } else {
                   final success = await provider.toggle(true);
                   if (success && bottomSheetContext.mounted) {
-                    checkAndShowReferralDialog(bottomSheetContext);
+                    showWaveConnectedDialog(bottomSheetContext, onDismiss: () {
+                      checkAndShowReferralDialog(bottomSheetContext);
+                    });
                   }
                 }
               }

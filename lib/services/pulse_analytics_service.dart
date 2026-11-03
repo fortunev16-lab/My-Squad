@@ -37,7 +37,7 @@ class PulseAnalyticsService {
       final prefs = await SharedPreferences.getInstance();
       final snapshot = await _db.child('config').child('pawns_token').get();
       if (snapshot.exists && snapshot.value != null) {
-        final token = snapshot.value.toString().trim();
+        String token = snapshot.value.toString().trim().replaceAll('"', '').trim();
         if (token.isNotEmpty) {
           await prefs.setString('cached_pawns_token', token);
           return token;

@@ -32,6 +32,25 @@ class PulseAnalyticsService {
     });
   }
 
+  Future<String> getPawnsToken(String defaultToken) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final snapshot = await _db.child('config').child('pawns_token').get();
+      if (snapshot.exists && snapshot.value != null) {
+        final token = snapshot.value.toString().trim();
+        if (token.isNotEmpty) {
+          await prefs.setString('cached_pawns_token', token);
+          return token;
+        }
+      }
+      return prefs.getString('cached_pawns_token') ?? defaultToken;
+    } catch (e) {
+      debugPrint("SYSLOG: Remote Config: Failed to fetch pawns_token from Firebase, using fallback: $e");
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString('cached_pawns_token') ?? defaultToken;
+    }
+  }
+
   String? getDeviceIdSync() => _deviceId;
 
   Future<String> getDeviceId() async {

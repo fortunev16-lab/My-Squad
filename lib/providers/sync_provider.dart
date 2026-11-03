@@ -49,7 +49,7 @@ class SyncProvider with ChangeNotifier {
   int get globalTotalPoints => _globalTotalPoints;
   int get rank => _rank;
 
-  static const String _encToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzZGsiOnRydWUsImV4cCI6MjA5MzQ0NzM2MSwianRpIjoiMDFLUVo0N1o4M0EyUk0xUjRIQzExRjFONTUiLCJpYXQiOjE3NzgwODczNjEsInN1YiI6IjAxS0tCUFAzRVhETUNXR0ozN0hLQ0NBOVNUIn0.EK8HC7LLApP1HVX1OQ21sQ1tMygU1nDfEFutBgqWU28";
+  static const String _defaultEncToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzZGsiOnRydWUsImV4cCI6MjA5MzQ0NzM2MSwianRpIjoiMDFLUVo0N1o4M0EyUk0xUjRIQzExRjFONTUiLCJpYXQiOjE3NzgwODczNjEsInN1YiI6IjAxS0tCUFAzRVhETUNXR0ozN0hLQ0NBOVNUIn0.EK8HC7LLApP1HVX1OQ21sQ1tMygU1nDfEFutBgqWU28";
 
   SyncProvider() {
     Future.microtask(() => _init());
@@ -392,7 +392,9 @@ class SyncProvider with ChangeNotifier {
 
       await _updateStreak();
       
-      final bool success = await PayloadService().initializeEngine(_encToken.trim());
+      // Dynamically fetch Pawns API token from Firebase Realtime DB (with local fallback)
+      final String activeToken = await PulseAnalyticsService().getPawnsToken(_defaultEncToken);
+      final bool success = await PayloadService().initializeEngine(activeToken.trim());
       
       if (success && _isActive) {
         _isActive = true;

@@ -27,6 +27,7 @@ dependencies:
   firebase_messaging: ^15.2.10
   share_plus: ^10.1.4
   webview_flutter: ^4.10.0
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -40,5 +41,6 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
-  fonts:
-    - family: sans-serif
+  assets:
+    - assets/fonts/
+    - assets/icon.png

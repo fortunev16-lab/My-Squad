@@ -17,9 +17,9 @@ class PulseAnalyticsService {
   String? _deviceId;
   
   // Local Defaults (used if Firebase config fails)
-  static const _defaultDuration = Duration(days: 14);
-  static const _defaultClaim = Duration(days: 1);
-  static final _defaultStart = DateTime(2026, 6, 10, 0, 0);
+  static const _defaultDuration = Duration(days: 1);
+  static const _defaultClaim = Duration(hours: 6);
+  static final _defaultStart = DateTime(2026, 1, 1, 13, 0); // 8:00 AM EST (13:00 UTC)
 
   // Live Config Cached
   Map<String, dynamic>? _remoteConfig;
@@ -256,10 +256,37 @@ class PulseAnalyticsService {
   }
 
   Stream<DatabaseEvent> getEventsStream() {
-    // Listen for events added AFTER this moment, without replay loops
-    // We remove the startAt logic for now to ensure a fresh, consistent stream 
-    // and instead use onChildAdded which only fires for new items during the session.
     return _db.child('global_events').onChildAdded;
+  }
+
+  Stream<DatabaseEvent> getFeaturedWallpaperStream() {
+    return _db.child('featured_wallpaper').onValue;
+  }
+
+  Future<void> submitDailySpotlight({
+    required String imageUrl,
+    required String shoutout,
+    required String externalLink,
+  }) async {
+    final id = await getDeviceId();
+    final prefs = await SharedPreferences.getInstance();
+    final handle = prefs.getString('pulse_handle') ?? 'Champion';
+    final country = prefs.getString('pulse_country') ?? 'XX';
+    final cycle = getCycleInfo();
+
+    final spotlightData = {
+      'imageUrl': imageUrl,
+      'winnerHandle': handle,
+      'country': country,
+      'shoutout': shoutout,
+      'externalLink': externalLink,
+      'winnerUid': id,
+      'updatedAt': ServerValue.timestamp,
+      'cycleIndex': cycle['index'],
+    };
+
+    await _db.child('featured_wallpaper').set(spotlightData);
+    await _db.child('spotlight_history').child('cycle_${cycle['index']}').set(spotlightData);
   }
 
   Future<void> submitDiscord(String discord, {int rank = 1, String prize = "\$30"}) async {

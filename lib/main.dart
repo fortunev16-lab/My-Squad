@@ -21,6 +21,7 @@ import 'widgets/mysquad_splash.dart';
 import 'widgets/leaderboard_sheet.dart';
 import 'widgets/welcome_dialog.dart';
 import 'widgets/referral_entry_dialog.dart';
+import 'widgets/home_spotlight_card.dart';
 
 import 'package:flutter/services.dart';
 
@@ -304,7 +305,9 @@ class DashboardPage extends StatelessWidget {
               const CreatorPitchMarquee(),
               const SizedBox(height: 16),
               _buildHeader(provider),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              const HomeSpotlightCard(),
+              const SizedBox(height: 16),
               PulseHubSlider(
                 isActive: provider.isActive,
                 isInitializing: provider.isInitializing,

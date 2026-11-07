@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
 import '../services/pulse_analytics_service.dart';
 import '../config/theme.dart';
+import 'champion_spotlight_dialog.dart';
 
 class LeaderboardSheet extends StatefulWidget {
   const LeaderboardSheet({super.key});
@@ -304,13 +305,12 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
                                       final tagline = user['tagline'] as String? ?? '';
                                       final streak = user['streak'] as int? ?? 0;
                                       final countryCode = (user['country'] as String? ?? 'XX').toUpperCase();
-                                      final isWinnerClaiming = cycle['isClaimWindow'] && isTop3 && _myDeviceId == userId;
-                                      final String prizeAmount = index == 0 ? "\$30" : index == 1 ? "\$20" : "\$10";
+                                      final isWinnerClaiming = cycle['isClaimWindow'] && index == 0 && _myDeviceId == userId;
 
                                       return Column(
                                         children: [
                                           if (isWinnerClaiming) 
-                                            _buildDiscordClaimField(index + 1, prizeAmount),
+                                            _buildSpotlightClaimCard(),
                                           Container(
                                             margin: const EdgeInsets.only(bottom: 12),
                                             padding: const EdgeInsets.all(16),
@@ -390,11 +390,11 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
       decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(12)),
       child: const Row(
         children: [
-          Icon(Icons.emoji_events_rounded, color: Colors.amber, size: 20),
+          Icon(Icons.workspace_premium_rounded, color: Colors.amber, size: 20),
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Cycle complete! Top 3 champions (🥇 \$30, 🥈 \$20, 🥉 \$10), claim your rewards below!', 
+              'Daily Cycle Complete! #1 Champion, claim your Global Spotlight & Wallpaper below!', 
               style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
             ),
           ),
@@ -403,55 +403,38 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
     );
   }
 
-  Widget _buildDiscordClaimField(int rank, String prize) {
-    final String rankTitle = rank == 1 ? "🥇 1ST PLACE WINNER" : rank == 2 ? "🥈 2ND PLACE WINNER" : "🥉 3RD PLACE WINNER";
-    final List<Color> bgColors = rank == 1 
-        ? [const Color(0xFFB45309), const Color(0xFF78350F)] 
-        : rank == 2 
-          ? [const Color(0xFF475569), const Color(0xFF1E293B)] 
-          : [const Color(0xFF9A3412), const Color(0xFF431407)];
-
+  Widget _buildSpotlightClaimCard() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: bgColors),
+        gradient: const LinearGradient(colors: [Color(0xFFB45309), Color(0xFF78350F)]),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-        boxShadow: [BoxShadow(color: bgColors.first.withValues(alpha: 0.4), blurRadius: 15)],
+        border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+        boxShadow: [BoxShadow(color: Colors.amber.withValues(alpha: 0.3), blurRadius: 15)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$rankTitle — YOU WON $prize! 🏆', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+          const Text('👑 YOU ARE TODAY\'S CHAMPION!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
           const SizedBox(height: 8),
-          Text('Congratulations! You placed #$rank on the squad leaderboard and won $prize. Enter your Discord handle below so admin can reach out and send your payout.', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          const Text('Congratulations! You placed #1 on the Squad Leaderboard. Tap below to upload tomorrow\'s app wallpaper and showcase your project/song globally!', style: TextStyle(color: Colors.white70, fontSize: 12)),
           const SizedBox(height: 16),
-          TextField(
-            controller: _discordController,
-            style: const TextStyle(color: Colors.white),
-            keyboardType: TextInputType.text,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              hintText: 'Discord Username#0000',
-              hintStyle: const TextStyle(color: Colors.white54),
-              filled: true,
-              fillColor: Colors.black26,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            ),
-          ),
-          const SizedBox(height: 12),
           ElevatedButton(
-            onPressed: _isSubmitting ? null : () => _submitClaim(rank, prize),
+            onPressed: () {
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (context) => const ChampionSpotlightDialog(),
+              );
+            },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
+              backgroundColor: Colors.amber,
               foregroundColor: Colors.black,
               minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            child: _isSubmitting 
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2)) 
-              : Text('CLAIM $prize PRIZE ⚡', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+            child: const Text('CLAIM SPOTLIGHT & SET WALLPAPER 🚀', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
           ),
         ],
       ),
@@ -498,7 +481,7 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
           child: Column(
             children: [
               Text(
-                cycle['isEarningActive'] ? "\$60 PRIZE POOL DROPS IN:" : "NEW CYCLE STARTS IN:",
+                cycle['isEarningActive'] ? "DAILY RESET IN (8:00 AM EST):" : "NEW CYCLE STARTS IN:",
                 style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)
               ),
               const SizedBox(height: 4),

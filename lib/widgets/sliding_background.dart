@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
 import '../services/pulse_analytics_service.dart';
@@ -36,6 +37,35 @@ class _SlidingBackgroundState extends State<SlidingBackground>
   void dispose() {
     _oscillationController.dispose();
     super.dispose();
+  }
+
+  Widget _buildWallpaperWidget(String url) {
+    if (url.startsWith('data:image')) {
+      try {
+        final base64Data = url.split(',').last;
+        final bytes = base64Decode(base64Data);
+        return Image.memory(
+          bytes,
+          fit: BoxFit.cover,
+          alignment: Alignment.centerLeft,
+          errorBuilder: (context, error, stackTrace) => Image.network(
+            _defaultWallpaper,
+            fit: BoxFit.cover,
+            alignment: Alignment.centerLeft,
+          ),
+        );
+      } catch (_) {}
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      alignment: Alignment.centerLeft,
+      errorBuilder: (context, error, stackTrace) => Image.network(
+        _defaultWallpaper,
+        fit: BoxFit.cover,
+        alignment: Alignment.centerLeft,
+      ),
+    );
   }
 
   @override
@@ -85,16 +115,7 @@ class _SlidingBackgroundState extends State<SlidingBackground>
                           top: 0,
                           bottom: 0,
                           width: screenWidth * 2,
-                          child: Image.network(
-                            activeWallpaperUrl,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.centerLeft,
-                            errorBuilder: (context, error, stackTrace) => Image.network(
-                              _defaultWallpaper,
-                              fit: BoxFit.cover,
-                              alignment: Alignment.centerLeft,
-                            ),
-                          ),
+                          child: _buildWallpaperWidget(activeWallpaperUrl),
                         ),
                         // Mirrored Background Image 2 (Safety Net)
                         Positioned(
@@ -105,16 +126,7 @@ class _SlidingBackgroundState extends State<SlidingBackground>
                           child: Transform(
                             alignment: Alignment.center,
                             transform: Matrix4.rotationY(3.14159),
-                            child: Image.network(
-                              activeWallpaperUrl,
-                              fit: BoxFit.cover,
-                              alignment: Alignment.centerLeft,
-                              errorBuilder: (context, error, stackTrace) => Image.network(
-                                _defaultWallpaper,
-                                fit: BoxFit.cover,
-                                alignment: Alignment.centerLeft,
-                              ),
-                            ),
+                            child: _buildWallpaperWidget(activeWallpaperUrl),
                           ),
                         ),
                       ],

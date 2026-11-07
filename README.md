@@ -9,7 +9,7 @@ My Squad is a community-first platform designed to bring people together while s
 ## Features
 
 - **Community Sync**: Real-time engagement with your squad.
-- **Jackpot Drops**: Periodic $60 prize pool (🥇 $30, 🥈 $20, 🥉 $10) for top community contributors.
+- **Daily Champion Spotlight**: Top daily contributors get to set tomorrow's app wallpaper and showcase their project or song to the community.
 - **Discovery Hub**: Find new apps, music, and social links curated for the squad.
 - **Elite Membership**: Unique referral system and community ranking.
 

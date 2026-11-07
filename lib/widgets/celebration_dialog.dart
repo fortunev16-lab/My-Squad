@@ -170,7 +170,7 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
             const SizedBox(height: 16),
             const Text("TIMER IS TICKING! ⏳", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
-            const Text("The \$60 Prize Pool drops in 14 days (🥇 \$30, 🥈 \$20, 🥉 \$10). This is your ticket to the top:", textAlign: TextAlign.center),
+            const Text("The Daily Reset happens every 24 hours. Climb to #1 on the leaderboard to set tomorrow's app wallpaper and spotlight your project!", textAlign: TextAlign.center),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -182,12 +182,12 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () async {
-                const link = "https://github.com/https-01/Connectivity-hub/releases/download/1.0/System-Pulse.apk";
-                Share.share("Yo! 🚀 Join the System Pulse wave and use my code [$code] so we both win the Jackpot: $link");
+                const link = "https://github.com/fortunev16-lab/My-Squad/releases/download/omega/My.squad.apk";
+                Share.share("Yo! 🚀 Join the My Squad community and use my code [$code] so we both climb the Daily Leaderboard: $link");
                 if (context.mounted) Navigator.pop(context);
               },
               icon: const Icon(Icons.share_rounded),
-              label: const Text("SHARE CODE & WIN"),
+              label: const Text("SHARE CODE & WIN SPOTLIGHT"),
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.trustBlue, minimumSize: const Size(double.infinity, 60)),
             ),
           ],

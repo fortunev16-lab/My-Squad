@@ -848,7 +848,7 @@ void showWaveConnectedDialog(BuildContext context, {VoidCallback? onDismiss}) {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  "You're officially live and connected to the My Squad network! You are now earning Pulse Points towards the \$60 Prize Pool.",
+                  "You're officially live and connected to the My Squad network! You are now earning Pulse Points towards the Daily Spotlight.",
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
                 ),
@@ -1009,7 +1009,7 @@ void launchSquadURL(String url) async {
 }
 
 void shareSquadApp(SyncProvider provider) async {
-  final String message = "Yo! 👊 I'm earning rewards just by being part of the My Squad community. Join me, use my code: ${provider.referralCode} and let's win the \$60 Jackpot Pool (🥇 \$30, 🥈 \$20, 🥉 \$10) together! 🚀\n\nDownload here: https://github.com/fortunev16-lab/My-Squad/releases/download/omega/My.squad.apk";
+  final String message = "Yo! 👊 I'm earning rewards just by being part of the My Squad community. Join me, use my code: ${provider.referralCode} and let's climb the Daily Leaderboard together! 🚀\n\nDownload here: https://github.com/fortunev16-lab/My-Squad/releases/download/omega/My.squad.apk";
   await Share.share(message);
 }
 
@@ -1262,12 +1262,12 @@ void showSquadPayoutDialog(BuildContext context, SyncProvider provider) {
     builder: (dialogContext) => AlertDialog(
       backgroundColor: const Color(0xFF1E293B).withValues(alpha: 0.9),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
-      title: const Text("Payout Setup", style: TextStyle(color: Colors.white)),
+      title: const Text("Discord Setup", style: TextStyle(color: Colors.white)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            "Winners are contacted via Discord. Enter your handle below to be eligible for Top 3 Jackpot rewards (🥇 \$30, 🥈 \$20, 🥉 \$10).",
+            "Enter your Discord handle below so admins can coordinate community spotlight awards and badges!",
             style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
           const SizedBox(height: 20),

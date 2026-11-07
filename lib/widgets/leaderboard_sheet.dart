@@ -352,11 +352,11 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
                                                       if (user['active'] == true && !cycle['isClaimWindow'])
                                                         const Text('● Online', style: TextStyle(color: AppColors.statusActive, fontSize: 11, fontWeight: FontWeight.bold)),
                                                       if (cycle['isClaimWindow'] && index == 0)
-                                                        const Text('👑 1st Place Champion (\$30)', style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900))
+                                                        const Text('👑 1st Place Champion', style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900))
                                                       else if (cycle['isClaimWindow'] && index == 1)
-                                                        const Text('🥈 2nd Place Winner (\$20)', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w900))
+                                                        const Text('🥈 2nd Place Winner', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w900))
                                                       else if (cycle['isClaimWindow'] && index == 2)
-                                                        const Text('🥉 3rd Place Winner (\$10)', style: TextStyle(color: Colors.deepOrangeAccent, fontSize: 10, fontWeight: FontWeight.w900)),
+                                                        const Text('🥉 3rd Place Winner', style: TextStyle(color: Colors.deepOrangeAccent, fontSize: 10, fontWeight: FontWeight.w900)),
                                                     ],
                                                   ),
                                                 ),

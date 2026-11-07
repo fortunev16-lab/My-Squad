@@ -188,7 +188,7 @@ class _ChampionSpotlightDialogState extends State<ChampionSpotlightDialog> {
                               padding: const EdgeInsets.all(8),
                               child: Container(
                                 padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(color: Colors.black80, shape: BoxShape.circle),
+                                decoration: const BoxDecoration(color: Colors.black87, shape: BoxShape.circle),
                                 child: const Icon(Icons.edit_rounded, color: Colors.white, size: 18),
                               ),
                             ),

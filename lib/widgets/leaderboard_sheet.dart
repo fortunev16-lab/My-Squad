@@ -13,8 +13,6 @@ class LeaderboardSheet extends StatefulWidget {
 }
 
 class _LeaderboardSheetState extends State<LeaderboardSheet> {
-  final TextEditingController _discordController = TextEditingController();
-  bool _isSubmitting = false;
   String? _myDeviceId;
   String _selectedFilter = 'GLOBAL';
   late Stream<DatabaseEvent> _leaderboardStream;
@@ -439,19 +437,6 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
         ],
       ),
     );
-  }
-
-  void _submitClaim(int rank, String prize) async {
-    final discord = _discordController.text.trim();
-    if (discord.isEmpty) return;
-
-    setState(() => _isSubmitting = true);
-    await PulseAnalyticsService().submitDiscord(discord, rank: rank, prize: prize);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Claim submitted for $prize (#$rank)! Wait for admin outreach.')));
-      setState(() => _isSubmitting = false);
-      _discordController.clear();
-    }
   }
 
   Widget _buildTimerHeader(Map<String, dynamic> cycle) {

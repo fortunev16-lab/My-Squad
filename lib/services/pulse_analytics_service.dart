@@ -17,8 +17,6 @@ class PulseAnalyticsService {
   String? _deviceId;
   
   // Local Defaults (used if Firebase config fails)
-  static const _defaultDuration = Duration(days: 1);
-  static const _defaultClaim = Duration(hours: 6);
   static final _defaultStart = DateTime(2026, 1, 1, 13, 0); // 8:00 AM EST (13:00 UTC)
 
   // Live Config Cached

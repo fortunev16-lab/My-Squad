@@ -464,97 +464,13 @@ class DiscoveryPage extends StatelessWidget {
               style: TextStyle(color: Colors.white38),
             ),
             const SizedBox(height: 24),
-            
-            // AI Hub WebView Integration
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "FEATURED: AI COLLECTIVE",
-                  style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.cyanAccent.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.2)),
-                  ),
-                  child: const Text(
-                    "NEURAL PROTOCOL",
-                    style: TextStyle(color: Colors.cyanAccent, fontSize: 8, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const FullScreenWebView(url: 'https://seekr-e4ffc.web.app', title: 'NEURAL PROTOCOL')),
-                );
-              },
-              child: Stack(
-                children: [
-                  const SizedBox(
-                    height: 450, // Fixed height for sandwiched feel
-                    child: AIHubWebView(),
-                  ),
-                  Positioned.fill(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                        child: Container(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.4),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.cyanAccent.withValues(alpha: 0.1),
-                                  border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.3)),
-                                ),
-                                child: const Icon(Icons.open_in_full_rounded, color: Colors.cyanAccent, size: 32),
-                              ),
-                              const SizedBox(height: 16),
-                              const Text(
-                                "TAP TO EXPAND HUB",
-                                style: TextStyle(
-                                  color: Colors.white, 
-                                  fontWeight: FontWeight.w900, 
-                                  letterSpacing: 2,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                "Enter the Neural Arena",
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.5), 
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 32),
             const Text(
               "COMMUNITY PROMOTIONS",
-              style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5),
+              style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5),
             ),
             const SizedBox(height: 16),
 
-            // Restored Dynamic Promotions
+            // Dynamic Promotions from Firebase
             StreamBuilder<DatabaseEvent>(
               stream: FirebaseDatabase.instance.ref().child('promotions').onValue,
               builder: (context, snapshot) {

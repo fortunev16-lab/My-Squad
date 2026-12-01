@@ -28,6 +28,7 @@ dependencies:
   share_plus: ^10.1.4
   webview_flutter: ^4.10.0
   image_picker: ^1.1.2
+  google_fonts: ^6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -44,3 +45,4 @@ flutter:
   assets:
     - assets/fonts/
     - assets/icon.png
+    - assets/images/

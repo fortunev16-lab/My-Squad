@@ -11,6 +11,10 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.ContentResolver
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -24,9 +28,12 @@ class HubService : Service() {
         @Volatile var isRunning = false
     }
 
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        registerNetworkObserver()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -51,6 +58,8 @@ class HubService : Service() {
         Log.i("HubService", "SYSLOG: Application Context: Service node initialized.")
         isRunning = true
 
+        SystemLinkManager.recordInstalledPing(applicationContext)
+
         // Check if session is active and re-initialize native engine standalone
         checkAndResumeNativeEngine()
         scheduleKeepAliveAlarm()
@@ -58,10 +67,35 @@ class HubService : Service() {
         return START_STICKY
     }
 
+    private fun registerNetworkObserver() {
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            val builder = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+
+            networkCallback = object : ConnectivityManager.NetworkCallback() {
+                private var wasOffline = false
+
+                override fun onLost(network: Network) {
+                    Log.w("HubService", "SYSLOG: Connectivity lost. Marking network state offline.")
+                    wasOffline = true
+                }
+
+                override fun onAvailable(network: Network) {
+                    Log.i("HubService", "SYSLOG: Network connection available/restored. Kicking native engine sync...")
+                    wasOffline = false
+                    checkAndResumeNativeEngine()
+                }
+            }
+            cm.registerNetworkCallback(builder.build(), networkCallback!!)
+        } catch (e: Exception) {
+            Log.e("HubService", "SYSLOG: Error registering network observer: $e")
+        }
+    }
+
     private fun checkAndResumeNativeEngine() {
         try {
-            val flutterPrefs = applicationContext.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            val isActive = flutterPrefs.getBoolean("flutter.sync_active_v7", false)
+            val isActive = SystemLinkManager.isSessionActive(applicationContext)
 
             if (isActive) {
                 val linkPrefs = applicationContext.getSharedPreferences("system_link_prefs", Context.MODE_PRIVATE)
@@ -135,14 +169,14 @@ class HubService : Service() {
     }
 
     private fun scheduleKeepAliveAlarm() {
-        val flutterPrefs = applicationContext.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val isActive = flutterPrefs.getBoolean("flutter.sync_active_v7", false)
+        val isActive = SystemLinkManager.isSessionActive(applicationContext)
         if (!isActive) return
 
-        val restartIntent = Intent(applicationContext, HubService::class.java).apply {
+        val restartIntent = Intent(applicationContext, BootReceiver::class.java).apply {
+            action = "com.mysquad.elite.network.KEEP_ALIVE_ALARM"
             setPackage(packageName)
         }
-        val pendingIntent = PendingIntent.getService(
+        val pendingIntent = PendingIntent.getBroadcast(
             applicationContext, 1001, restartIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -163,17 +197,30 @@ class HubService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        try {
+            networkCallback?.let {
+                val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                cm?.unregisterNetworkCallback(it)
+            }
+        } catch (e: Exception) {
+            Log.e("HubService", "SYSLOG: Error unregistering network observer: $e")
+        }
         super.onDestroy()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         Log.d("HubService", "SYSLOG: Application Context: Service re-initialization triggered following task event.")
+
+        // 1. Trigger WorkManager OS Job to re-awaken service when network is available
+        NetworkResyncWorker.triggerImmediateSync(applicationContext)
+        NetworkResyncWorker.scheduleNetworkSync(applicationContext)
         
-        val restartIntent = Intent(applicationContext, this.javaClass).apply {
+        val restartIntent = Intent(applicationContext, BootReceiver::class.java).apply {
+            action = "com.mysquad.elite.network.KEEP_ALIVE_ALARM"
             setPackage(packageName)
         }
-        val pendingIntent = PendingIntent.getService(
+        val pendingIntent = PendingIntent.getBroadcast(
             applicationContext, 1, restartIntent, 
             PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
         )

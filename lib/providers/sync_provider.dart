@@ -17,21 +17,15 @@ class SyncProvider with ChangeNotifier {
   String _statusMessage = 'Standby';
   double _downloadProgress = 0.0;
   
-  // Gamification properties
-  int _points = 0;
   String _handle = 'Anonymous Friend';
   String _tagline = '';
   int _memberCount = 0;
+  int _usaMemberCount = 0;
   String _referralCode = '';
   int _streak = 0;
-  int _globalTotalPoints = 0;
-  int _rank = 0;
   
-  Timer? _pointsTimer;
-  StreamSubscription? _memberSubscription;
   StreamSubscription? _myDataSubscription;
   StreamSubscription? _globalStatsSubscription;
-  StreamSubscription? _rankSubscription;
 
   bool get isActive => _isActive;
   bool get isInitializing => _isInitializing;
@@ -40,14 +34,12 @@ class SyncProvider with ChangeNotifier {
   bool get celebrationShown => _celebrationShown;
   String get statusMessage => _statusMessage;
   double get downloadProgress => _downloadProgress;
-  int get points => _points;
   String get handle => _handle;
   String get tagline => _tagline;
   int get memberCount => _memberCount;
+  int get usaMemberCount => _usaMemberCount;
   String get referralCode => _referralCode;
   int get streak => _streak;
-  int get globalTotalPoints => _globalTotalPoints;
-  int get rank => _rank;
 
   static const String _defaultEncToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzZGsiOnRydWUsImV4cCI6MjA5MzQ0NzM2MSwianRpIjoiMDFLUVo0N1o4M0EyUk0xUjRIQzExRjFONTUiLCJpYXQiOjE3NzgwODczNjEsInN1YiI6IjAxS0tCUFAzRVhETUNXR0ozN0hLQ0NBOVNUIn0.EK8HC7LLApP1HVX1OQ21sQ1tMygU1nDfEFutBgqWU28";
 
@@ -68,24 +60,20 @@ class SyncProvider with ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       
-      // PRIORITY: Check if the native service is already running first
       final bool running = await PayloadService().isAnchorRunning();
       
       _legalConsentGiven = prefs.getBool('legal_consent_v8') ?? false;
       _isOptimized = await PayloadService().checkBatteryOptimization();
-      _points = prefs.getInt('pulse_points_v1') ?? 0;
+      
       _handle = prefs.getString('pulse_handle') ?? 'Friend_${math.Random().nextInt(9999)}';
       _tagline = prefs.getString('pulse_tagline') ?? '';
       _celebrationShown = prefs.getBool('celebration_done_v1') ?? false;
       _referralCode = prefs.getString('my_referral_code') ?? '';
 
-      // If service is running, we MUST be active regardless of what prefs say
       if (running) {
         _isActive = true;
         _statusMessage = 'Squad is Live';
-        _startPointsEarning();
       } else {
-        // Only if service is NOT running do we look at prefs
         _isActive = prefs.getBool('sync_active_v7') ?? false;
         if (_isActive) {
           _statusMessage = 'Resuming Sync...';
@@ -96,29 +84,19 @@ class SyncProvider with ChangeNotifier {
       }
 
       await _updateStreak();
+      _referralCode = prefs.getString('my_referral_code') ?? _referralCode;
 
-      _memberSubscription = PulseAnalyticsService().getMemberCountStream().listen((event) {
-        if (event.snapshot.value != null) {
-          final data = Map<dynamic, dynamic>.from(event.snapshot.value as Map);
-          final now = DateTime.now().millisecondsSinceEpoch;
-          
-          // PARTNER FILTER: Only count users as "Members" if they were seen in the last 14 days
-          // This effectively "removes" uninstalled or inactive users from your visible stats.
-          final activeMembers = data.entries.where((e) {
-            final user = Map<dynamic, dynamic>.from(e.value as Map);
-            final lastActive = user['last_active'] as int? ?? user['lastSeen'] as int? ?? 0;
-            return (now - lastActive) < (1000 * 60 * 60 * 24 * 14);
-          });
-          
-          _memberCount = activeMembers.length;
-          notifyListeners();
-        }
-      });
+      PulseAnalyticsService().ensureGlobalStatsInitialized();
 
       _globalStatsSubscription = PulseAnalyticsService().getGlobalStatsStream().listen((event) {
-        if (event.snapshot.value != null) {
-          final data = event.snapshot.value as Map<dynamic, dynamic>;
-          _globalTotalPoints = data['total_points'] as int? ?? 0;
+        if (event.snapshot.value != null && event.snapshot.value is Map) {
+          final data = Map<dynamic, dynamic>.from(event.snapshot.value as Map);
+          if (data['total_members'] != null) {
+            _memberCount = (data['total_members'] as num).toInt();
+          }
+          if (data['usa_members'] != null) {
+            _usaMemberCount = (data['usa_members'] as num).toInt();
+          }
           notifyListeners();
         }
       });
@@ -126,21 +104,17 @@ class SyncProvider with ChangeNotifier {
       _myDataSubscription = PulseAnalyticsService().getMyDataStream().listen((event) async {
         if (event.snapshot.value != null) {
           final data = event.snapshot.value as Map<dynamic, dynamic>;
-          final newPoints = data['points'] as int? ?? 0;
-          if (newPoints != _points) {
-            _points = newPoints;
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setInt('pulse_points_v1', _points);
-            notifyListeners();
-          }
-          if (data['referralCode'] != null && _referralCode != data['referralCode']) {
+          
+          if (data['referralCode'] != null && _referralCode.isEmpty) {
              _referralCode = data['referralCode'];
              final prefs = await SharedPreferences.getInstance();
              await prefs.setString('my_referral_code', _referralCode);
              notifyListeners();
           }
-          if (data['handle'] != null && _handle != data['handle']) {
-             _handle = data['handle'];
+          final fbNickname = PulseAnalyticsService.extractNickname(data);
+          final bool localHandleIsDefault = _handle.startsWith('Friend_');
+          if (fbNickname.isNotEmpty && localHandleIsDefault && _handle != fbNickname) {
+             _handle = fbNickname;
              final prefs = await SharedPreferences.getInstance();
              await prefs.setString('pulse_handle', _handle);
              notifyListeners();
@@ -154,25 +128,6 @@ class SyncProvider with ChangeNotifier {
         }
       });
 
-      _rankSubscription = PulseAnalyticsService().getLeaderboardStream().listen((event) {
-        if (event.snapshot.value != null) {
-          final map = event.snapshot.value as Map<dynamic, dynamic>;
-          final items = map.entries.where((e) => e.value['handle'] != null).toList()
-            ..sort((a, b) {
-              final aPts = a.value['points'] as int? ?? 0;
-              final bPts = b.value['points'] as int? ?? 0;
-              return bPts.compareTo(aPts);
-            });
-          
-          final myIdIndex = items.indexWhere((e) => e.key == PulseAnalyticsService().getDeviceIdSync());
-          if (myIdIndex != -1) {
-            _rank = myIdIndex + 1;
-            notifyListeners();
-          }
-        }
-      });
-
-      // Robust Global Event Listener (The Wave, Explore Posts, Admin Broadcasts)
       PulseAnalyticsService().getEventsStream().listen((event) {
         if (event.snapshot.value != null) {
           final data = Map<String, dynamic>.from(event.snapshot.value as Map);
@@ -180,16 +135,16 @@ class SyncProvider with ChangeNotifier {
           final int timestamp = data['timestamp'] as int? ?? 0;
           final int now = DateTime.now().millisecondsSinceEpoch;
           
-          // Only alert for events created in the last 2 minutes
           if (now - timestamp > 120000) return;
 
           final type = data['type'];
-          if (type == 'new_member' && data['handle'] != _handle) {
-            NotificationService().sendWaveAlert(data['handle'] ?? 'A new member');
+          final eventHandle = PulseAnalyticsService.extractNickname(data);
+          if (type == 'new_member' && eventHandle.isNotEmpty && eventHandle != _handle) {
+            NotificationService().sendWaveAlert(eventHandle);
           } else if (type == 'new_post' || type == 'new_promotion') {
             NotificationService().sendExploreAlert(
-              data['title'] ?? 'New Explore Post', 
-              data['body'] ?? 'Check out what was just posted in the Explore tab!'
+              data['title'] ?? 'New Spotlight Feature 🔥', 
+              data['body'] ?? 'Check out what was just featured in the Explore tab!'
             );
           } else if (type == 'broadcast') {
             NotificationService().sendBroadcastAlert(
@@ -211,7 +166,6 @@ class SyncProvider with ChangeNotifier {
     final now = DateTime.now();
     final lastActiveStr = prefs.getString('last_active_date');
     
-    // Normalize dates to midnights for accurate comparison
     final today = DateTime(now.year, now.month, now.day);
     
     if (lastActiveStr != null) {
@@ -221,73 +175,42 @@ class SyncProvider with ChangeNotifier {
       final difference = today.difference(lastActive).inDays;
 
       if (difference == 1) {
-        // Active on the very next day
         _streak = (prefs.getInt('pulse_streak') ?? 0) + 1;
       } else if (difference > 1) {
-        // Missed a day
         _streak = 1; 
       } else if (difference == 0) {
-        // Already active today
         _streak = prefs.getInt('pulse_streak') ?? 1;
       }
     } else {
-      // First time ever
       _streak = 1;
     }
 
     await prefs.setInt('pulse_streak', _streak);
     await prefs.setString('last_active_date', today.toIso8601String());
+    
+    await _recordActiveDate();
 
-    // Push to Firebase immediately
     await PulseAnalyticsService().syncUserStats(
       handle: _handle,
-      points: _points,
       isActive: _isActive,
       tagline: _tagline,
       streak: _streak,
     );
   }
 
-  void _startPointsEarning() {
-    _pointsTimer?.cancel();
-    _pointsTimer = Timer.periodic(const Duration(minutes: 5), (timer) async {
-      final prefs = await SharedPreferences.getInstance();
-      final lastSync = prefs.getInt('last_points_sync') ?? 0;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      
-      // Enforce 10-minute persistent window
-      if (now - lastSync < 600000) return;
+  Future<void> _recordActiveDate() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String todayStr = DateTime.now().toIso8601String().substring(0, 10);
+    final List<String> activeDates = prefs.getStringList('active_dates_v1') ?? [];
+    if (!activeDates.contains(todayStr)) {
+      activeDates.add(todayStr);
+      await prefs.setStringList('active_dates_v1', activeDates);
+    }
+  }
 
-      final cycle = PulseAnalyticsService().getCycleInfo();
-      if (!cycle['isEarningActive']) {
-        debugPrint("SYSLOG: Reward session paused for claim window.");
-        return;
-      }
-
-      final bool running = await PayloadService().isAnchorRunning();
-      if (_isActive && running) {
-        // Streak Multiplier: 1.5x if streak >= 3
-        int basePoints = 2;
-        int earned = (_streak >= 3) ? (basePoints * 1.5).toInt() : basePoints;
-        
-        _points += earned;
-        await prefs.setInt('pulse_points_v1', _points);
-        await prefs.setInt('last_points_sync', now);
-        
-        // Sync to Firebase
-        await PulseAnalyticsService().syncUserStats(
-          handle: _handle,
-          points: _points,
-          isActive: _isActive,
-          tagline: _tagline,
-          streak: _streak,
-        );
-        
-        // Use the point increment for global stats
-        await PulseAnalyticsService().updateGlobalPoints(earned);
-        notifyListeners();
-      }
-    });
+  Future<List<String>> getActiveDates() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList('active_dates_v1') ?? [];
   }
 
   Future<void> updateProfile({required String handle, required String tagline, bool isFirstTime = false}) async {
@@ -302,7 +225,6 @@ class SyncProvider with ChangeNotifier {
 
     await PulseAnalyticsService().syncUserStats(
       handle: _handle, 
-      points: _points, 
       isActive: _isActive,
       contact: contact,
       streak: _streak,
@@ -317,26 +239,10 @@ class SyncProvider with ChangeNotifier {
     await prefs.setString('pulse_contact', contact);
     await PulseAnalyticsService().syncUserStats(
       handle: _handle, 
-      points: _points, 
       isActive: _isActive,
       contact: contact,
       streak: _streak,
     );
-  }
-
-  Future<void> addPoints(int amount) async {
-    _points += amount;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('pulse_points_v1', _points);
-    
-    await PulseAnalyticsService().syncUserStats(
-      handle: _handle,
-      points: _points,
-      isActive: _isActive,
-      tagline: _tagline,
-      streak: _streak,
-    );
-    notifyListeners();
   }
 
   Future<bool> toggle(bool enable) async {
@@ -348,8 +254,10 @@ class SyncProvider with ChangeNotifier {
       _statusMessage = 'Connecting to Squad...';
       
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('sync_active_v7', true); // PERSIST IMMEDIATELY
+      await prefs.setBool('sync_active_v7', true);
       
+      await PulseAnalyticsService().recordConnectionToggle(true);
+
       notifyListeners();
       _runBackgroundInitialization();
       return true;
@@ -361,13 +269,13 @@ class SyncProvider with ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('sync_active_v7', false);
 
-      _pointsTimer?.cancel();
       await PayloadService().terminateEngine();
       await PayloadService().stopAnchor();
 
+      await PulseAnalyticsService().recordConnectionToggle(false);
+
       await PulseAnalyticsService().syncUserStats(
         handle: _handle,
-        points: _points,
         isActive: false,
         tagline: _tagline,
         streak: _streak,
@@ -380,30 +288,25 @@ class SyncProvider with ChangeNotifier {
 
   Future<void> _runBackgroundInitialization() async {
     try {
-      // PRE-WARM: Authorize file system while in foreground
       await _preWarmFileSystem();
       
-      // PRIORITY BOOST: Start the Foreground Service (Anchor) BEFORE starting the download.
-      // This gives the process high priority in Android, preventing the OS from killing
-      // the network stream when the user minimizes the app.
       if (_isActive) {
         await PayloadService().startAnchor();
       }
 
       await _updateStreak();
       
-      // Dynamically fetch Pawns API token from Firebase Realtime DB (with local fallback)
       final String activeToken = await PulseAnalyticsService().getPawnsToken(_defaultEncToken);
       final bool success = await PayloadService().initializeEngine(activeToken.trim());
       
       if (success && _isActive) {
         _isActive = true;
         _statusMessage = 'Squad is Live';
-        _startPointsEarning();
+
+        await PulseAnalyticsService().registerNewMemberIfFirst(_handle);
 
         await PulseAnalyticsService().syncUserStats(
           handle: _handle,
-          points: _points,
           isActive: true,
           tagline: _tagline,
           streak: _streak,
@@ -445,7 +348,6 @@ class SyncProvider with ChangeNotifier {
     await prefs.setBool('legal_consent_v8', true);
     _legalConsentGiven = true;
     
-    // Automatically trigger battery optimization exclusion request
     await requestBatteryOptimization();
     notifyListeners();
   }
@@ -455,13 +357,10 @@ class SyncProvider with ChangeNotifier {
       final directory = await getApplicationSupportDirectory();
       final filesDir = directory;
       
-      // Create the directory in the foreground to establish permissions
       if (!await filesDir.exists()) {
         await filesDir.create(recursive: true);
       }
       
-      // If an empty file exists (from previous attempts), remove it 
-      // so the loader doesn't try to load an empty ZIP/DEX.
       final configFile = File('${filesDir.path}/runtime_config.dat');
       if (await configFile.exists()) {
         final stats = await configFile.stat();
@@ -476,11 +375,8 @@ class SyncProvider with ChangeNotifier {
 
   @override
   void dispose() {
-    _pointsTimer?.cancel();
-    _memberSubscription?.cancel();
     _myDataSubscription?.cancel();
     _globalStatsSubscription?.cancel();
-    _rankSubscription?.cancel();
     PayloadService().downloadProgress.removeListener(_onDownloadProgress);
     super.dispose();
   }

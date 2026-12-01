@@ -75,6 +75,8 @@ class WindowsPulseService {
 
   Future<void> stopPulse() async {
     _isActive = false;
+    _backoffTimer?.cancel();
+    _backoffTimer = null;
     if (_pulseProcess != null) {
       _pulseProcess!.kill();
       _pulseProcess = null;

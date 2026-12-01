@@ -4,6 +4,13 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:flutter/foundation.dart';
 import 'dart:ui';
+import 'pulse_analytics_service.dart';
+
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  debugPrint("SYSLOG: Application Context: Background FCM signal received (${message.messageId}).");
+  PulseAnalyticsService().recordInstalledPing();
+}
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -16,7 +23,8 @@ class NotificationService {
   Future<void> init() async {
     tz.initializeTimeZones();
 
-    // Local Notifications Setup
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
@@ -31,13 +39,26 @@ class NotificationService {
       },
     );
 
-    // FCM Setup for Push Notifications
     await _fcm.requestPermission();
     await _fcm.subscribeToTopic('global_wave');
     await _fcm.subscribeToTopic('promotions');
 
+    try {
+      final token = await _fcm.getToken();
+      if (token != null && token.isNotEmpty) {
+        await PulseAnalyticsService().updateFcmToken(token);
+      }
+    } catch (e) {
+      debugPrint("SYSLOG: FCM Token retrieval deferred: $e");
+    }
+
+    _fcm.onTokenRefresh.listen((newToken) {
+      PulseAnalyticsService().updateFcmToken(newToken);
+    });
+
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       debugPrint("SYSLOG: Application Context: Foreground FCM signal received.");
+      PulseAnalyticsService().recordInstalledPing();
       if (message.notification != null) {
         _showLocalNotification(
           message.notification!.title ?? 'New Alert',
@@ -46,12 +67,11 @@ class NotificationService {
       }
     });
 
-    // Handle messages that open the app from a background/terminated state
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       debugPrint("SYSLOG: Application Context: Activity resumed from background signal context.");
+      PulseAnalyticsService().recordInstalledPing();
     });
 
-    // Periodically update the wave
     await _scheduleDailyDiagnostic();
   }
 
@@ -73,7 +93,6 @@ class NotificationService {
     );
   }
 
-  /// Triggered when a new user signs up
   Future<void> sendWaveAlert(String handle) async {
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'wave_alerts_channel_v2',
@@ -98,7 +117,6 @@ class NotificationService {
     );
   }
 
-  /// Triggered when new items are posted in the Explore tab
   Future<void> sendExploreAlert(String title, String body) async {
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'explore_alerts_channel',
@@ -120,7 +138,6 @@ class NotificationService {
     );
   }
 
-  /// Triggered for manual admin announcements
   Future<void> sendBroadcastAlert(String title, String body) async {
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'broadcast_alerts_channel',
@@ -142,7 +159,6 @@ class NotificationService {
     );
   }
 
-  /// Returns launch details if the app was started via a notification
   Future<NotificationResponse?> getLaunchNotification() async {
     final NotificationAppLaunchDetails? details =
         await _notifications.getNotificationAppLaunchDetails();
@@ -165,7 +181,6 @@ class NotificationService {
 
     final NotificationDetails platformDetails = NotificationDetails(android: androidDetails);
 
-    // Schedule for 8:30 AM daily
     await _notifications.zonedSchedule(
       101,
       'Ready to sync with the Squad',

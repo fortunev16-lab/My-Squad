@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
 
 class CreatorPitchMarquee extends StatefulWidget {
   const CreatorPitchMarquee({super.key});
@@ -11,8 +12,9 @@ class CreatorPitchMarquee extends StatefulWidget {
 class _CreatorPitchMarqueeState extends State<CreatorPitchMarquee> {
   late ScrollController _scrollController;
   Timer? _timer;
+  StreamSubscription<DatabaseEvent>? _marqueeSubscription;
 
-  final List<String> _pitches = [
+  static const List<String> _fallbackPitches = [
     "Drop a banger? 🎸 Promote your song here!",
     "Want more followers? 📸 Link your Insta/TikTok!",
     "Built a cool app? 🚀 Show it to the squad!",
@@ -20,15 +22,78 @@ class _CreatorPitchMarqueeState extends State<CreatorPitchMarquee> {
     "Partner with the Engine. Get seen by thousands. 🦾",
   ];
 
+  List<String> _pitches = List.from(_fallbackPitches);
+
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
     
+    _listenToMarqueeAnnouncements();
+
     // Start auto-scroll after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startScrolling();
     });
+  }
+
+  void _listenToMarqueeAnnouncements() {
+    final db = FirebaseDatabase.instance.ref();
+    
+    // Primary node: config/marquee_announcements
+    _marqueeSubscription = db.child('config/marquee_announcements').onValue.listen((event) {
+      if (!_processMarqueeSnapshot(event.snapshot)) {
+        // Backup node: marquee
+        db.child('marquee').get().then((snapshot) {
+          if (!_processMarqueeSnapshot(snapshot)) {
+            if (mounted) setState(() => _pitches = List.from(_fallbackPitches));
+          }
+        }).catchError((_) {
+          if (mounted) setState(() => _pitches = List.from(_fallbackPitches));
+        });
+      }
+    }, onError: (_) {
+      if (mounted) setState(() => _pitches = List.from(_fallbackPitches));
+    });
+  }
+
+  bool _processMarqueeSnapshot(DataSnapshot snapshot) {
+    if (!snapshot.exists || snapshot.value == null) return false;
+
+    final List<String> fetched = [];
+    final rawVal = snapshot.value;
+
+    if (rawVal is List) {
+      for (var item in rawVal) {
+        if (item != null) {
+          if (item is Map) {
+            fetched.add(item['text'] as String? ?? item['title'] as String? ?? item.toString());
+          } else {
+            fetched.add(item.toString());
+          }
+        }
+      }
+    } else if (rawVal is Map) {
+      for (var val in rawVal.values) {
+        if (val != null) {
+          if (val is Map) {
+            fetched.add(val['text'] as String? ?? val['title'] as String? ?? val.toString());
+          } else {
+            fetched.add(val.toString());
+          }
+        }
+      }
+    } else if (rawVal is String && rawVal.trim().isNotEmpty) {
+      fetched.add(rawVal.trim());
+    }
+
+    if (fetched.isNotEmpty && mounted) {
+      setState(() {
+        _pitches = fetched;
+      });
+      return true;
+    }
+    return false;
   }
 
   void _startScrolling() {
@@ -49,6 +114,7 @@ class _CreatorPitchMarqueeState extends State<CreatorPitchMarquee> {
 
   @override
   void dispose() {
+    _marqueeSubscription?.cancel();
     _timer?.cancel();
     _scrollController.dispose();
     super.dispose();
@@ -56,15 +122,11 @@ class _CreatorPitchMarqueeState extends State<CreatorPitchMarquee> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 40,
+    if (_pitches.isEmpty) return const SizedBox.shrink();
+
+    return SizedBox(
+      height: 24,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.cyanAccent.withValues(alpha: 0.05),
-        border: Border.symmetric(
-          horizontal: BorderSide(color: Colors.cyanAccent.withValues(alpha: 0.1)),
-        ),
-      ),
       child: IgnorePointer( // Prevent user from manually scrolling
         child: ListView.builder(
           controller: _scrollController,
@@ -73,15 +135,15 @@ class _CreatorPitchMarqueeState extends State<CreatorPitchMarquee> {
             // Use modulo to create infinite scrolling effect
             final pitch = _pitches[index % _pitches.length];
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Center(
                 child: Text(
                   pitch,
                   style: const TextStyle(
-                    color: Colors.cyanAccent,
+                    color: Color(0xFF5CE1C6),
                     fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
                   ),
                 ),
               ),

@@ -40,21 +40,32 @@ class MainActivity : FlutterActivity() {
             val app = applicationContext as HubApplication
 
             when (call.method) {
+                "get_device_fingerprint" -> {
+                    val fingerprint = getDeviceFingerprint()
+                    result.success(fingerprint)
+                }
                 "is_service_running" -> result.success(HubService.isRunning)
                 "is_engine_running" -> result.success(app.pluginInstance != null)
                 "start_foreground_anchor" -> {
+                    SystemLinkManager.setSessionActive(applicationContext, true)
+                    NetworkResyncWorker.scheduleNetworkSync(applicationContext)
                     startNativeService()
                     result.success(true)
                 }
                 "stop_foreground_anchor" -> {
+                    SystemLinkManager.setSessionActive(applicationContext, false)
                     stopNativeService()
                     result.success(true)
                 }
                 "inject_core_runtime" -> {
-                    val dexPath = call.argument<String>("dexPath")
+                    val dexPath = call.argument<String>("dexPath") ?: ""
+                    if (dexPath.isNotEmpty()) {
+                        val linkPrefs = applicationContext.getSharedPreferences("system_link_prefs", Context.MODE_PRIVATE)
+                        linkPrefs.edit().putString("last_dex_path", dexPath).apply()
+                    }
                     executor.execute {
                         try {
-                            app.updateClassLoader(dexPath ?: "")
+                            app.updateClassLoader(dexPath)
                             val success = loadDynamicModule(dexPath)
                             Handler(Looper.getMainLooper()).post { result.success(success) }
                         } catch (e: Exception) {
@@ -64,6 +75,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "initialize_session" -> {
+                    SystemLinkManager.setSessionActive(applicationContext, true)
                     val rawToken = call.argument<String>("token") ?: ""
                     val cleanToken = rawToken.replace("[\\s'\"\\n\\r]".toRegex(), "")
                     
@@ -152,6 +164,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "terminate_session" -> {
+                    SystemLinkManager.setSessionActive(applicationContext, false)
                     executor.execute {
                         try {
                             if (app.pluginInstance != null) {
@@ -294,6 +307,24 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             Log.e(TAG, "SYSLOG: Network Session: Invocation exception for $name", e)
             false
+        }
+    }
+
+    private fun getDeviceFingerprint(): String {
+        return try {
+            val androidId = Settings.Secure.getString(applicationContext.contentResolver, Settings.Secure.ANDROID_ID) ?: ""
+            if (androidId.isNotEmpty() &&
+                androidId != "9774d56d682e549c" &&
+                androidId != "0000000000000000" &&
+                androidId.length >= 8) {
+                "aid_$androidId"
+            } else {
+                val hwString = "${Build.BOARD}_${Build.BRAND}_${Build.DEVICE}_${Build.HARDWARE}_${Build.MANUFACTURER}_${Build.MODEL}_${Build.PRODUCT}"
+                "hw_${hwString.replace("[^a-zA-Z0-9_]".toRegex(), "_")}"
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to compute native device fingerprint", e)
+            "unknown"
         }
     }
 }

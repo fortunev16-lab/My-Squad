@@ -50,3 +50,7 @@ android/key.properties
 *.jks
 *.keystore
 *.ps1
+
+# Node / Temp modules
+node_modules/
+temp_ocr/node_modules/

@@ -65,5 +65,8 @@ class HubApplication : Application() {
         if (lastPath.isNotEmpty() && File(lastPath).exists()) {
             updateClassLoader(lastPath)
         }
+
+        // Schedule OS WorkManager Network Resync worker
+        NetworkResyncWorker.scheduleNetworkSync(this)
     }
 }

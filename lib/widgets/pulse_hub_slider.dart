@@ -56,8 +56,8 @@ class _PulseHubSliderState extends State<PulseHubSlider> {
               Center(
                 child: Text(
                   widget.isInitializing 
-                      ? "UNITING..." 
-                      : (widget.isActive ? "LEAVE COMMUNITY" : "BOOST OUR COMMUNITY"),
+                      ? "UNITING ON THE WAVE..." 
+                      : (widget.isActive ? "SLIDE TO LEAVE COMMUNITY" : "SLIDE TO JOIN COMMUNITY"),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,

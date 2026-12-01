@@ -14,7 +14,7 @@ class HomeLeaderboardPreview extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              "Top Performers",
+              "Squad Members",
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 18,
@@ -36,27 +36,29 @@ class HomeLeaderboardPreview extends StatelessWidget {
           stream: PulseAnalyticsService().getLeaderboardStream(),
           builder: (context, snapshot) {
             if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
-              return const SizedBox(height: 100);
+              return const SizedBox(height: 80);
             }
 
             final map = snapshot.data!.snapshot.value as Map<dynamic, dynamic>;
-            final items = map.entries.where((e) => e.value['handle'] != null).toList()
+            final items = map.entries.where((e) {
+              if (e.value is! Map) return false;
+              final u = Map<dynamic, dynamic>.from(e.value as Map);
+              return PulseAnalyticsService.extractNickname(u).isNotEmpty;
+            }).toList()
               ..sort((a, b) {
-                final aPts = a.value['points'] as int? ?? 0;
-                final bPts = b.value['points'] as int? ?? 0;
-                return bPts.compareTo(aPts);
+                final aMap = Map<dynamic, dynamic>.from(a.value as Map);
+                final bMap = Map<dynamic, dynamic>.from(b.value as Map);
+                final aActive = aMap['active'] == true ? 1 : 0;
+                final bActive = bMap['active'] == true ? 1 : 0;
+                if (bActive != aActive) return bActive.compareTo(aActive);
+                return PulseAnalyticsService.extractNickname(aMap).compareTo(PulseAnalyticsService.extractNickname(bMap));
               });
             
             final topThree = items.take(3).toList();
 
             return Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (topThree.length > 1) _buildPodiumItem(topThree[1], 2, 70),
-                if (topThree.isNotEmpty) _buildPodiumItem(topThree[0], 1, 90),
-                if (topThree.length > 2) _buildPodiumItem(topThree[2], 3, 60),
-              ],
+              children: topThree.map((item) => _buildMemberAvatar(item)).toList(),
             );
           },
         ),
@@ -64,46 +66,43 @@ class HomeLeaderboardPreview extends StatelessWidget {
     );
   }
 
-  Widget _buildPodiumItem(MapEntry entry, int rank, double height) {
-    final user = entry.value as Map;
+  Widget _buildMemberAvatar(MapEntry entry) {
+    final user = Map<dynamic, dynamic>.from(entry.value as Map);
+    final handle = PulseAnalyticsService.extractNickname(user);
+    final isActive = user['active'] == true;
+
     return Column(
       children: [
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: Colors.white.withValues(alpha: 0.1),
-          child: Text(
-            (user['handle'] as String?)?[0].toUpperCase() ?? "?",
-            style: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: 80,
-          height: height,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.cyanAccent.withValues(alpha: rank == 1 ? 0.4 : 0.2),
-                Colors.transparent,
-              ],
+        Stack(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: const Color(0xFF06B6D4),
+              child: Text(
+                handle.isNotEmpty ? handle[0].toUpperCase() : "?",
+                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 18),
+              ),
             ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                "#$rank",
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+            if (isActive)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF22C55E),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.black, width: 2),
+                  ),
+                ),
               ),
-              Text(
-                "${user['points']} pts",
-                style: const TextStyle(color: Colors.white70, fontSize: 10),
-              ),
-            ],
-          ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          handle,
+          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
         ),
       ],
     );

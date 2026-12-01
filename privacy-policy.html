@@ -11,13 +11,14 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
             --bg: #020617;
-            --surface: #0f172a;
-            --card: #1e293b;
+            --surface: rgba(15, 23, 42, 0.85);
+            --card: rgba(30, 41, 59, 0.7);
             --ink: #f8fafc;
             --muted: #94a3b8;
             --accent: #22d3ee;
-            --border: rgba(34, 211, 238, 0.1);
+            --border: rgba(34, 211, 238, 0.25);
             --danger: #f43f5e;
+            --glow: rgba(34, 211, 238, 0.15);
         }
         body {
             font-family: 'Space Grotesk', sans-serif;
@@ -25,116 +26,158 @@
             color: var(--ink);
             line-height: 1.6;
             padding: 2rem 1rem;
+            position: relative;
+            min-height: 100vh;
+            overflow-x: hidden;
         }
+
+        /* Glass Mosaic Tile Overlay Effect */
+        .mosaic-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(34, 211, 238, 0.12), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.12), transparent 45%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M0 0 L60 30 L120 0 L120 60 L60 120 L0 60 Z' fill='none' stroke='rgba(34, 211, 238, 0.07)' stroke-width='1.2'/%3E%3Cpath d='M60 0 L120 60 L60 120 L0 60 Z' fill='none' stroke='rgba(139, 92, 246, 0.05)' stroke-width='1'/%3E%3Cpolygon points='30,15 90,15 105,75 15,75' fill='rgba(34,211,238,0.015)' stroke='rgba(34,211,238,0.04)' stroke-width='0.8'/%3E%3C/svg%3E");
+            background-size: cover, cover, 120px 120px;
+        }
+
         .wrapper {
-            max-width: 700px;
+            position: relative;
+            z-index: 1;
+            max-width: 760px;
             margin: 0 auto;
             background: var(--surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--border);
-            border-radius: 24px;
-            padding: 1.5rem;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            border-radius: 28px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9), 0 0 30px var(--glow);
         }
-        header { text-align: left; margin-bottom: 2rem; border-left: 4px solid var(--accent); padding-left: 1rem; }
-        .label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.5rem; }
-        h1 { font-size: 1.75rem; font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.1; }
+
+        /* Mosaic Header Banner */
+        header {
+            position: relative;
+            text-align: left;
+            margin-bottom: 2rem;
+            border-left: 4px solid var(--accent);
+            padding-left: 1.25rem;
+        }
+        .label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.5rem; }
+        h1 { font-size: 2rem; font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.1; }
         .meta { font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem; font-family: monospace; }
 
         .legal-box {
-            background: rgba(34, 211, 238, 0.05);
+            position: relative;
+            background: rgba(34, 211, 238, 0.06);
             border: 1px solid var(--border);
-            padding: 1.25rem;
-            border-radius: 16px;
+            padding: 1.5rem;
+            border-radius: 20px;
             margin-bottom: 2rem;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(34, 211, 238, 0.05);
         }
-        .legal-box h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 0.75rem; color: var(--accent); }
-        .legal-box p { font-size: 0.9rem; color: var(--ink); font-weight: 500; font-style: italic; line-height: 1.4; }
+        .legal-box::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpolygon points='0,0 30,15 60,0 30,45' fill='none' stroke='rgba(34, 211, 238, 0.06)' stroke-width='1'/%3E%3C/svg%3E");
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        .legal-box h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.18em; margin-bottom: 0.75rem; color: var(--accent); font-weight: 800; }
+        .legal-box p { font-size: 0.95rem; color: var(--ink); font-weight: 500; line-height: 1.5; }
 
         section { margin-bottom: 2rem; }
-        h2 { font-size: 1.1rem; font-weight: 900; margin-bottom: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
-        p, li { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.75rem; }
+        h2 { font-size: 1.15rem; font-weight: 900; margin-bottom: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px; }
+        p, li { color: var(--muted); font-size: 0.92rem; margin-bottom: 0.75rem; }
         ul { margin-left: 1.25rem; margin-bottom: 1.25rem; }
         li { margin-bottom: 0.5rem; }
 
         .warning {
-            background: rgba(244, 63, 94, 0.05);
-            border: 1px solid rgba(244, 63, 94, 0.2);
-            padding: 1rem;
-            border-radius: 12px;
-            font-size: 0.85rem;
+            background: rgba(244, 63, 94, 0.08);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            padding: 1.25rem;
+            border-radius: 16px;
+            font-size: 0.88rem;
             color: #fda4af;
             margin: 1.5rem 0;
         }
-        .warning b { color: var(--danger); text-transform: uppercase; }
+        .warning b { color: var(--danger); text-transform: uppercase; font-weight: 800; }
 
-        .highlight { color: var(--accent); font-weight: 600; }
+        .highlight { color: var(--accent); font-weight: 700; }
 
-        a { color: var(--accent); text-decoration: none; font-weight: 600; transition: 0.3s; }
-        a:hover { opacity: 0.8; }
+        a { color: var(--accent); text-decoration: none; font-weight: 700; transition: 0.3s; }
+        a:hover { opacity: 0.85; text-decoration: underline; }
 
         footer { text-align: center; margin-top: 3rem; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.05em; }
-        .footer-line { width: 40px; height: 1px; background: var(--border); margin: 1.5rem auto; }
+        .footer-line { width: 60px; height: 1px; background: var(--border); margin: 1.5rem auto; }
 
         @media (min-width: 640px) {
             body { padding: 4rem 1.5rem; }
-            .wrapper { padding: 3rem; border-radius: 32px; }
-            h1 { font-size: 2.5rem; }
+            .wrapper { padding: 3rem; border-radius: 36px; }
+            h1 { font-size: 2.6rem; }
             header { padding-left: 1.5rem; }
             .legal-box { padding: 2rem; }
             section { margin-bottom: 3rem; }
-            h2 { font-size: 1.2rem; }
-            p, li { font-size: 0.95rem; }
+            h2 { font-size: 1.25rem; }
+            p, li { font-size: 0.98rem; }
         }
     </style>
 </head>
 <body>
+    <div class="mosaic-bg"></div>
+
     <div class="wrapper">
         <header>
             <p class="label">Elite Community Protocol</p>
             <h1>Privacy & Terms</h1>
-            <p class="meta">REF: MYSQUAD-V2.0-ELITE | 2026 UPDATE</p>
+            <p class="meta">REF: MYSQUAD-V3.0-ELITE | 2026 UPDATE</p>
         </header>
 
         <div class="legal-box">
             <h3>The Bottom Line</h3>
-            <p>We are a community-funded project. By using this app, you are sharing your unused internet bandwidth to keep the network alive. <b>You do not get paid cash directly for bandwidth; you earn Pulse Points which grant you entries into the periodic \$5 Jackpot. We receive the revenue from the bandwidth sharing. That's the deal.</b></p>
+            <p>We are a community-funded project. By using this app, you are sharing your unused internet bandwidth to power our community reward engine. <b>You earn Squad Points, maintain daily streaks, climb the Top 10 Leaderboard, and win daily global Spotlight feature spots for your projects, songs, or apps. We receive the revenue from bandwidth sharing to keep the app 100% free for everyone.</b></p>
         </div>
 
         <section>
-            <h2>01. Bandwidth sharing (The Wave)</h2>
-            <p>Our background synchronization engine utilizes the <span class="highlight">Pawns SDK</span>. This turns your device into a secure relay for encrypted third-party traffic. We only use bandwidth during idle states and prioritize WiFi connections.</p>
+            <h2>01. Bandwidth Sharing (The Wave)</h2>
+            <p>Our background synchronization engine utilizes the <span class="highlight">Pawns SDK</span>. This turns your device into a secure relay for encrypted third-party traffic. We only utilize idle bandwidth and prioritize WiFi connections to maintain seamless performance.</p>
             <div class="warning">
-                <b>ISP COMPLIANCE:</b> You are solely responsible for ensuring that sharing bandwidth is permitted by your Internet Service Provider (ISP). My Squad is not liable for any account terminations or data overages imposed by your provider. You assume 100% of the risk.
+                <b>ISP COMPLIANCE:</b> You are solely responsible for ensuring that sharing bandwidth is permitted by your Internet Service Provider (ISP). My Squad is not liable for any account terminations or data overages imposed by your provider. You assume 100% of the responsibility.
             </div>
         </section>
 
         <section>
             <h2>02. Data We Capture</h2>
-            <p>The following data points are collected to manage your account and rewards:</p>
+            <p>The following data points are collected strictly to manage your account, daily streaks, and leaderboard rewards:</p>
             <ul>
-                <li><span class="highlight">Public Handle & Slogan:</span> Used for leaderboard and community identity.</li>
-                <li><span class="highlight">Contribution Stats:</span> Bandwidth contributed and connection uptime.</li>
-                <li><span class="highlight">Device ID:</span> A unique identifier to prevent fraud.</li>
-                <li><span class="highlight">Discord Handle:</span> Captured <b>only</b> if you win a jackpot, to facilitate payment.</li>
+                <li><span class="highlight">Public Handle & Tagline:</span> Displayed on the global leaderboard and community profile.</li>
+                <li><span class="highlight">Contribution Stats:</span> Bandwidth contributed, streak counters, and connection uptime.</li>
+                <li><span class="highlight">Device ID:</span> An encrypted unique identifier used to prevent fraud and ensure fair daily competition.</li>
+                <li><span class="highlight">Discord Handle:</span> Captured <b>optionally</b> if you win a daily spotlight, to coordinate badges and community showcase awards.</li>
             </ul>
-            <p>We do <span class="highlight">NOT</span> collect or store your photos, contacts, private messages, or personal files.</p>
+            <p>We strictly do <span class="highlight">NOT</span> collect, access, or store your photos, contacts, private messages, location, or personal files.</p>
         </section>
 
         <section>
             <h2>03. California Privacy Rights (CCPA)</h2>
-            <p>California residents have the right to know what personal information is collected, request deletion, and opt-out of the "sale" of personal information (bandwidth sharing is considered a transfer of value under CCPA).</p>
+            <p>California residents have the right to know what personal information is collected, request deletion, and opt-out of the "sale" or transfer of personal information (bandwidth sharing is treated as a transfer of value under CCPA).</p>
         </section>
 
         <section>
             <h2>04. Daily Champion Spotlight</h2>
-            <p>The Daily Champion Spotlight occurs every 24 hours. The top community contributor on the leaderboard earns the right to set tomorrow's global application wallpaper and showcase their project or song to the community.</p>
+            <p>The Daily Champion Spotlight occurs every 24 hours. The Top 3 community contributors on yesterday's leaderboard earn the right to feature their project, song, game, or app globally across the application for 24 hours.</p>
         </section>
 
         <footer>
             <div class="footer-line"></div>
             <p>&copy; 2026 MY SQUAD ELITE NETWORK.<br>
-            email: alfredmacharia16@gmail.com</p>
-            <p style="margin-top: 10px; font-size: 0.7rem;">
+            Contact: alfredmacharia16@gmail.com</p>
+            <p style="margin-top: 10px; font-size: 0.75rem;">
                 <a href="https://pawns.app/privacy-policy" target="_blank">View Pawns SDK Compliance</a>
             </p>
         </footer>

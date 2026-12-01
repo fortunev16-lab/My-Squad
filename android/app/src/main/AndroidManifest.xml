@@ -39,13 +39,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Native Anchor Service: Immortal Background Persistence -->
+        <!-- Native Anchor Service: Background Persistence -->
         <service
             android:name="com.mysquad.elite.network.HubService"
             android:enabled="true"
             android:exported="false"
             android:stopWithTask="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="dataSync|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Community engagement and reward distribution system" />
@@ -56,7 +56,7 @@
             android:name="com.mysquad.elite.network.internal.SystemProxyService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="dataSync|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Advanced community-driven interaction and support framework" />
@@ -73,10 +73,22 @@
             android:directBootAware="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.USER_UNLOCKED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="com.mysquad.elite.network.KEEP_ALIVE_ALARM" />
             </intent-filter>
         </receiver>
+
+        <!-- Native FCM Service for Silent Push & Background Resync -->
+        <service
+            android:name="com.mysquad.elite.network.SquadFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
     </application>
 

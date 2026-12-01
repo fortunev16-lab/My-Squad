@@ -3,14 +3,12 @@ import 'package:flutter/material.dart';
 
 class ShareCard extends StatelessWidget {
   final String handle;
-  final int points;
   final int streak;
   final String referralCode;
 
   const ShareCard({
     super.key,
     required this.handle,
-    required this.points,
     required this.streak,
     required this.referralCode,
   });
@@ -26,8 +24,8 @@ class ShareCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0F172A), // Slate 900
-            Color(0xFF000000), // Pure Black
+            Color(0xFF0F172A),
+            Color(0xFF000000),
           ],
         ),
         boxShadow: [
@@ -44,7 +42,6 @@ class ShareCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Cyber Grid Pattern
           Positioned.fill(
             child: Opacity(
               opacity: 0.05,
@@ -61,7 +58,6 @@ class ShareCard extends StatelessWidget {
               ),
             ),
           ),
-          // Glow Orbs
           Positioned(
             top: -50,
             right: -50,
@@ -134,8 +130,7 @@ class ShareCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildStat("PULSE POINTS", points.toString()),
-                    _buildStat("STREAK", "$streak DAYS"),
+                    _buildStat("ACTIVE STREAK", "$streak DAYS"),
                   ],
                 ),
                 const Spacer(),

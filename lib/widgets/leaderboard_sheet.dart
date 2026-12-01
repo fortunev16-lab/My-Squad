@@ -1,9 +1,10 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:provider/provider.dart';
+import '../providers/sync_provider.dart';
 import '../services/pulse_analytics_service.dart';
-import '../config/theme.dart';
 import 'champion_spotlight_dialog.dart';
+import 'premium_gradient_card.dart';
 
 class LeaderboardSheet extends StatefulWidget {
   const LeaderboardSheet({super.key});
@@ -16,14 +17,12 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
   String? _myDeviceId;
   String _selectedFilter = 'GLOBAL';
   late Stream<DatabaseEvent> _leaderboardStream;
-  late Stream<int> _timerStream;
 
   @override
   void initState() {
     super.initState();
     _initId();
     _leaderboardStream = PulseAnalyticsService().getLeaderboardStream();
-    _timerStream = Stream.periodic(const Duration(seconds: 1), (i) => i);
   }
 
   Future<void> _initId() async {
@@ -31,177 +30,78 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
     if (mounted) setState(() => _myDeviceId = id);
   }
 
-  String _getCountryFlag(String code) {
-    final clean = code.toUpperCase().trim();
-    if (clean.length != 2 || clean == 'XX') return '🌍';
-    final int firstLetter = clean.codeUnitAt(0) - 0x41 + 0x1F1E6;
-    final int secondLetter = clean.codeUnitAt(1) - 0x41 + 0x1F1E6;
-    return String.fromCharCode(firstLetter) + String.fromCharCode(secondLetter);
-  }
-
-  String _getCountryName(String code) {
-    final clean = code.toUpperCase().trim();
-    const map = {
-      'US': 'United States',
-      'CA': 'Canada',
-      'AU': 'Australia',
-      'KE': 'Kenya',
-      'UG': 'Uganda',
-      'TZ': 'Tanzania',
-      'NG': 'Nigeria',
-      'GH': 'Ghana',
-      'GB': 'United Kingdom',
-      'DE': 'Germany',
-      'FR': 'France',
-      'IN': 'India',
-      'BR': 'Brazil',
-      'ZA': 'South Africa',
-      'XX': 'Other Regions',
-    };
-    return map[clean] ?? clean;
-  }
-
-  void _showCountrySelector(BuildContext context, Map<String, int> countryCounts, int totalUsers) {
-    final sortedCountries = countryCounts.keys.toList()
-      ..sort((a, b) => countryCounts[b]!.compareTo(countryCounts[a]!));
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF0F172A).withValues(alpha: 0.98),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (bottomSheetContext) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              "FILTER BY COUNTRY",
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              "Showing countries with active squad members (${countryCounts.length} regions)",
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
-            ),
-            const SizedBox(height: 16),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  // GLOBAL Option
-                  ListTile(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    tileColor: _selectedFilter == 'GLOBAL' ? Colors.cyanAccent.withValues(alpha: 0.15) : Colors.transparent,
-                    leading: const Text('🌍', style: TextStyle(fontSize: 22)),
-                    title: const Text('GLOBAL (All Members)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                    trailing: Text('$totalUsers members', style: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold, fontSize: 12)),
-                    onTap: () {
-                      setState(() => _selectedFilter = 'GLOBAL');
-                      Navigator.pop(bottomSheetContext);
-                    },
-                  ),
-                  const Divider(color: Colors.white10),
-                  ...sortedCountries.map((code) {
-                    final isSelected = _selectedFilter == code;
-                    final count = countryCounts[code]!;
-                    final flag = _getCountryFlag(code);
-                    final name = _getCountryName(code);
-
-                    return ListTile(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      tileColor: isSelected ? Colors.cyanAccent.withValues(alpha: 0.15) : Colors.transparent,
-                      leading: Text(flag, style: const TextStyle(fontSize: 22)),
-                      title: Text('$name ($code)', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                      trailing: Text('$count ${count == 1 ? "member" : "members"}', style: TextStyle(color: isSelected ? Colors.cyanAccent : Colors.white54, fontWeight: FontWeight.bold, fontSize: 12)),
-                      onTap: () {
-                        setState(() => _selectedFilter = code);
-                        Navigator.pop(bottomSheetContext);
-                      },
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final cycle = PulseAnalyticsService().getCycleInfo();
-    final viewInsets = MediaQuery.of(context).viewInsets;
-    
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      padding: EdgeInsets.only(bottom: viewInsets.bottom),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1), width: 1),
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-                const SizedBox(height: 12),
-                Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(2))),
-                _buildTimerHeader(cycle),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
-                  child: Row(
+    return Column(
+      children: [
+        _buildSpotlightHeader(),
+
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
+                  const Row(
                     children: [
-                      const Icon(Icons.emoji_events_rounded, color: Colors.cyanAccent, size: 28),
-                      const SizedBox(width: 12),
+                      Text('🔥', style: TextStyle(fontSize: 24)),
+                      SizedBox(width: 8),
                       Text(
-                        cycle['isClaimWindow'] ? 'Jackpot Winner Window' : 'Squad Leaderboard',
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.5)
+                        'Top Squad Streaks',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                if (cycle['isClaimWindow']) 
-                  _buildWinnerNotice()
-                else
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-                    child: Text('Jackpot active. Every point counts! 🚀', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Members ranked by daily active streaks & live presence. ',
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13),
+                        ),
+                      ),
+                      const Text('⚡', style: TextStyle(fontSize: 13)),
+                    ],
                   ),
-                
-                Expanded(
-                  child: StreamBuilder<DatabaseEvent>(
+                  const SizedBox(height: 16),
+
+                  StreamBuilder<DatabaseEvent>(
                     stream: _leaderboardStream,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator(color: Colors.white));
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40),
+                            child: CircularProgressIndicator(color: Color(0xFF06B6D4)),
+                          ),
+                        );
                       }
-                      
+
                       if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
-                        return const Center(child: Text('No data yet. Be the first!', style: TextStyle(color: Colors.white70)));
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40),
+                            child: Text('No members yet. Be the first to join!', style: TextStyle(color: Colors.white70)),
+                          ),
+                        );
                       }
 
                       final map = snapshot.data!.snapshot.value as Map<dynamic, dynamic>;
-                      final allEntries = map.entries.where((e) => e.value['handle'] != null).toList();
+                      final allEntries = map.entries.where((e) {
+                        if (e.value is! Map) return false;
+                        final u = Map<dynamic, dynamic>.from(e.value as Map);
+                        return PulseAnalyticsService.extractNickname(u).isNotEmpty;
+                      }).toList();
 
-                      // Collect dynamic country statistics from live Firebase data
                       final Map<String, int> countryCounts = {};
                       for (var e in allEntries) {
                         final country = (e.value['country'] as String? ?? 'XX').toUpperCase().trim();
@@ -210,272 +110,644 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
                         }
                       }
 
-                      // Apply Filter
                       var filteredItems = allEntries;
-                      if (_selectedFilter != 'GLOBAL') {
+                      if (_selectedFilter == 'US' || _selectedFilter == 'USA') {
+                        filteredItems = allEntries.where((e) {
+                          final c = (e.value['country'] as String? ?? 'XX').toUpperCase().trim();
+                          return c == 'US' || c == 'USA';
+                        }).toList();
+                      } else if (_selectedFilter != 'GLOBAL') {
                         filteredItems = allEntries.where((e) {
                           final c = (e.value['country'] as String? ?? 'XX').toUpperCase().trim();
                           return c == _selectedFilter;
                         }).toList();
                       }
 
-                      // Sort by Points
                       filteredItems.sort((a, b) {
-                         final aPts = a.value['points'] as int? ?? 0;
-                         final bPts = b.value['points'] as int? ?? 0;
-                         return bPts.compareTo(aPts);
+                        final aMap = Map<dynamic, dynamic>.from(a.value as Map);
+                        final bMap = Map<dynamic, dynamic>.from(b.value as Map);
+                        
+                        final aStreak = aMap['streak'] as int? ?? 0;
+                        final bStreak = bMap['streak'] as int? ?? 0;
+                        if (bStreak != aStreak) return bStreak.compareTo(aStreak);
+
+                        final aActive = aMap['active'] == true ? 1 : 0;
+                        final bActive = bMap['active'] == true ? 1 : 0;
+                        if (bActive != aActive) return bActive.compareTo(aActive);
+
+                        return PulseAnalyticsService.extractNickname(aMap).compareTo(PulseAnalyticsService.extractNickname(bMap));
                       });
 
+                      final syncProvider = context.watch<SyncProvider>();
+
                       return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 12),
-                          // Dynamic Country Filter Button
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: GestureDetector(
-                              onTap: () => _showCountrySelector(context, countryCounts, allEntries.length),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.3)),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          _buildFilterChips(countryCounts, allEntries.length, syncProvider),
+                          const SizedBox(height: 18),
+
+                          if (filteredItems.isEmpty)
+                            Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(40),
+                                child: Column(
                                   children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          _selectedFilter == 'GLOBAL' ? '🌍' : _getCountryFlag(_selectedFilter),
-                                          style: const TextStyle(fontSize: 18),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          _selectedFilter == 'GLOBAL'
-                                              ? 'GLOBAL (All ${allEntries.length} Members)'
-                                              : '${_getCountryName(_selectedFilter)} (${filteredItems.length} Members)',
-                                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                                        ),
-                                      ],
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: Colors.cyanAccent,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Row(
-                                        children: [
-                                          Text('Filter', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 11)),
-                                          SizedBox(width: 4),
-                                          Icon(Icons.keyboard_arrow_down_rounded, color: Colors.black, size: 16),
-                                        ],
-                                      ),
-                                    ),
+                                    const Icon(Icons.public_off_rounded, color: Colors.white24, size: 48),
+                                    const SizedBox(height: 16),
+                                    Text('No members in $_selectedFilter yet.', style: const TextStyle(color: Colors.white38)),
                                   ],
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
+                            )
+                          else ...[
+                            if (filteredItems.length >= 3) ...[
+                              _buildPodium(filteredItems),
+                              const SizedBox(height: 18),
 
-                          Expanded(
-                            child: filteredItems.isEmpty
-                                ? Center(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(Icons.public_off_rounded, color: Colors.white24, size: 48),
-                                        const SizedBox(height: 16),
-                                        Text('No members in $_selectedFilter yet.', style: const TextStyle(color: Colors.white38)),
-                                      ],
-                                    ),
-                                  )
-                                : ListView.builder(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    itemCount: filteredItems.length,
-                                    itemBuilder: (context, index) {
-                                      final entry = filteredItems[index];
-                                      final userId = entry.key;
-                                      final user = entry.value;
-                                      final isTop3 = index < 3;
-                                      final tagline = user['tagline'] as String? ?? '';
-                                      final streak = user['streak'] as int? ?? 0;
-                                      final countryCode = (user['country'] as String? ?? 'XX').toUpperCase();
-                                      final isWinnerClaiming = cycle['isClaimWindow'] && index == 0 && _myDeviceId == userId;
+                              ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: filteredItems.length - 3,
+                                itemBuilder: (context, i) {
+                                  final index = i + 3;
+                                  final entry = filteredItems[index];
+                                  final userId = entry.key;
+                                  final user = entry.value;
+                                  final isMe = userId == _myDeviceId;
+                                  final countryCode = (user['country'] as String? ?? 'XX').toUpperCase();
+                                  final tagline = user['tagline'] as String? ?? '';
+                                  final isActive = user['active'] == true;
+                                  final streak = user['streak'] as int? ?? 0;
 
-                                      return Column(
-                                        children: [
-                                          if (isWinnerClaiming) 
-                                            _buildSpotlightClaimCard(),
-                                          Container(
-                                            margin: const EdgeInsets.only(bottom: 12),
-                                            padding: const EdgeInsets.all(16),
-                                            decoration: BoxDecoration(
-                                              color: isTop3 ? Colors.white.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.1),
-                                              borderRadius: BorderRadius.circular(20),
-                                              border: isTop3 ? Border.all(color: Colors.white.withValues(alpha: 0.3)) : null,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Text('#${index + 1}', style: TextStyle(fontWeight: FontWeight.bold, color: isTop3 ? Colors.white : Colors.white60)),
-                                                const SizedBox(width: 16),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    children: [
-                                                      Row(
-                                                        children: [
-                                                          Text(user['handle'] ?? 'Anonymous', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: Colors.white)),
-                                                          const SizedBox(width: 8),
-                                                          Container(
-                                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                            decoration: BoxDecoration(
-                                                              color: Colors.white.withValues(alpha: 0.1),
-                                                              borderRadius: BorderRadius.circular(4),
-                                                            ),
-                                                            child: Text(
-                                                              '${_getCountryFlag(countryCode)} $countryCode', 
-                                                              style: const TextStyle(color: Colors.cyanAccent, fontSize: 10, fontWeight: FontWeight.bold)
-                                                            ),
-                                                          ),
-                                                          if (streak >= 3) ...[
-                                                            const SizedBox(width: 8),
-                                                            const Icon(Icons.whatshot_rounded, color: Colors.orange, size: 16),
-                                                            Text('$streak', style: const TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
-                                                          ],
-                                                        ],
-                                                      ),
-                                                      if (tagline.isNotEmpty)
-                                                        Text(tagline, style: const TextStyle(color: Colors.white70, fontSize: 12, fontStyle: FontStyle.italic)),
-                                                      if (user['active'] == true && !cycle['isClaimWindow'])
-                                                        const Text('● Online', style: TextStyle(color: AppColors.statusActive, fontSize: 11, fontWeight: FontWeight.bold)),
-                                                      if (cycle['isClaimWindow'] && index == 0)
-                                                        const Text('👑 1st Place Champion', style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900))
-                                                      else if (cycle['isClaimWindow'] && index == 1)
-                                                        const Text('🥈 2nd Place Winner', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w900))
-                                                      else if (cycle['isClaimWindow'] && index == 2)
-                                                        const Text('🥉 3rd Place Winner', style: TextStyle(color: Colors.deepOrangeAccent, fontSize: 10, fontWeight: FontWeight.w900)),
-                                                    ],
-                                                  ),
-                                                ),
-                                                Text('${user['points'] ?? 0} pts', style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                          ),
+                                  return _buildRankRow(
+                                    rank: index + 1,
+                                    user: user,
+                                    userId: userId,
+                                    isMe: isMe,
+                                    countryCode: countryCode,
+                                    tagline: tagline,
+                                    isActive: isActive,
+                                    streak: streak,
+                                    index: index,
+                                  );
+                                },
+                              ),
+                            ] else ...[
+                              ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: filteredItems.length,
+                                itemBuilder: (context, i) {
+                                  final entry = filteredItems[i];
+                                  final userId = entry.key;
+                                  final user = entry.value;
+                                  final isMe = userId == _myDeviceId;
+                                  final countryCode = (user['country'] as String? ?? 'XX').toUpperCase();
+                                  final tagline = user['tagline'] as String? ?? '';
+                                  final isActive = user['active'] == true;
+                                  final streak = user['streak'] as int? ?? 0;
+
+                                  return _buildRankRow(
+                                    rank: i + 1,
+                                    user: user,
+                                    userId: userId,
+                                    isMe: isMe,
+                                    countryCode: countryCode,
+                                    tagline: tagline,
+                                    isActive: isActive,
+                                    streak: streak,
+                                    index: i,
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                          const SizedBox(height: 110),
                         ],
                       );
                     },
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      );
-  }
-
-  Widget _buildWinnerNotice() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(12)),
-      child: const Row(
-        children: [
-          Icon(Icons.workspace_premium_rounded, color: Colors.amber, size: 20),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Daily Cycle Complete! #1 Champion, claim your Global Spotlight & Wallpaper below!', 
-              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 
-  Widget _buildSpotlightClaimCard() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFB45309), Color(0xFF78350F)]),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
-        boxShadow: [BoxShadow(color: Colors.amber.withValues(alpha: 0.3), blurRadius: 15)],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('👑 YOU ARE TODAY\'S CHAMPION!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
-          const SizedBox(height: 8),
-          const Text('Congratulations! You placed #1 on the Squad Leaderboard. Tap below to upload tomorrow\'s app wallpaper and showcase your project/song globally!', style: TextStyle(color: Colors.white70, fontSize: 12)),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              showDialog(
-                context: context,
-                barrierDismissible: false,
-                builder: (context) => const ChampionSpotlightDialog(),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.amber,
-              foregroundColor: Colors.black,
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('CLAIM SPOTLIGHT & SET WALLPAPER 🚀', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+  Widget _buildPodium(List<dynamic> items) {
+    final first = items[0];
+    final second = items[1];
+    final third = items[2];
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: _buildPodiumColumn(
+            rank: 2,
+            entry: second,
+            pillarHeight: 100,
+            ringColor: const Color(0xFF168AD0),
+            pillarGrad: const [Color(0xFF1454A0), Color(0xFF102B59), Color(0xFF0B1930)],
+            numColor: const Color(0xFFE2E8F0),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildPodiumColumn(
+            rank: 1,
+            entry: first,
+            pillarHeight: 145,
+            ringColor: const Color(0xFFE99A25),
+            pillarGrad: const [Color(0xFFA85B13), Color(0xFF382A19), Color(0xFF1D140C)],
+            numColor: const Color(0xFFFDE047),
+            hasCrown: true,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildPodiumColumn(
+            rank: 3,
+            entry: third,
+            pillarHeight: 85,
+            ringColor: const Color(0xFF22BDB5),
+            pillarGrad: const [Color(0xFF087D83), Color(0xFF103B49), Color(0xFF0B222B)],
+            numColor: const Color(0xFFFB923C),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildTimerHeader(Map<String, dynamic> cycle) {
-    return StreamBuilder<int>(
-      stream: _timerStream,
-      builder: (context, snapshot) {
-        final now = DateTime.now();
-        final target = cycle['isEarningActive'] ? cycle['earningEnd'] : cycle['cycleEnd'];
-        final diff = target.difference(now);
-        
-        if (diff.isNegative) return const SizedBox();
+  Widget _buildPodiumColumn({
+    required int rank,
+    required dynamic entry,
+    required double pillarHeight,
+    required Color ringColor,
+    required List<Color> pillarGrad,
+    required Color numColor,
+    bool hasCrown = false,
+  }) {
+    final userMap = Map<dynamic, dynamic>.from(entry.value as Map);
+    final userId = entry.key;
+    final isMe = userId == _myDeviceId;
+    final handle = PulseAnalyticsService.extractNickname(userMap);
+    final tagline = userMap['tagline'] as String? ?? '';
+    final isActive = userMap['active'] == true;
+    final streak = userMap['streak'] as int? ?? 0;
 
-        final days = diff.inDays;
-        final hours = diff.inHours % 24;
-        final mins = diff.inMinutes % 60;
-        final secs = diff.inSeconds % 60;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (hasCrown)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 2),
+            child: Text('👑', style: TextStyle(fontSize: 22)),
+          )
+        else
+          const SizedBox(height: 18),
 
-        return Container(
-          margin: const EdgeInsets.all(16),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-          decoration: BoxDecoration(
-            gradient: cycle['isEarningActive'] 
-                ? const LinearGradient(colors: [Colors.deepOrange, Colors.red])
-                : const LinearGradient(colors: [Colors.blueGrey, Colors.black]),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            children: [
-              Text(
-                cycle['isEarningActive'] ? "DAILY RESET IN (8:00 AM EST):" : "NEW CYCLE STARTS IN:",
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: rank == 1 ? 64 : 54,
+              height: rank == 1 ? 64 : 54,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF1E293B),
+                border: Border.all(color: ringColor, width: 2.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: ringColor.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                    spreadRadius: 1,
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text("$days Days : $hours hrs : $mins min : $secs s", 
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1)),
-            ],
+              child: Center(
+                child: Text(
+                  handle.isNotEmpty ? handle[0].toUpperCase() : '?',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: rank == 1 ? 24 : 20,
+                  ),
+                ),
+              ),
+            ),
+            if (isActive)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF22C55E),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFF0F172A), width: 2),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+
+        Text(
+          handle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
           ),
-        );
-      },
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 2),
+
+        Text(
+          '${streak}d 🔥',
+          style: const TextStyle(
+            color: Color(0xFFFF9F43),
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+
+        if (tagline.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
+            child: Text(
+              '"$tagline"',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.65),
+                fontSize: 10,
+                fontStyle: FontStyle.italic,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        if (isMe)
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: const Color(0xFF06B6D4).withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Text('YOU', style: TextStyle(color: Color(0xFF06B6D4), fontSize: 9, fontWeight: FontWeight.w900)),
+          ),
+        const SizedBox(height: 6),
+
+        Container(
+          height: pillarHeight,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: pillarGrad,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            border: Border.all(color: ringColor.withValues(alpha: 0.4), width: 1),
+          ),
+          child: Center(
+            child: Text(
+              '$rank',
+              style: TextStyle(
+                color: numColor,
+                fontSize: rank == 1 ? 40 : 32,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRankRow({
+    required int rank,
+    required dynamic user,
+    required String userId,
+    required bool isMe,
+    required String countryCode,
+    required String tagline,
+    required bool isActive,
+    required int streak,
+    required int index,
+  }) {
+    final userMap = Map<dynamic, dynamic>.from(user as Map);
+    final handle = PulseAnalyticsService.extractNickname(userMap);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: PremiumGradientCard(
+        category: isMe ? PremiumCardCategory.spotlightTeal : PremiumCardCategory.gaming,
+        waveVariant: index,
+        borderRadius: 20,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        borderOpacity: isMe ? 0.6 : 0.22,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              child: Text(
+                '#$rank',
+                style: TextStyle(
+                  color: isMe ? const Color(0xFF06B6D4) : const Color(0xFF94A3B8),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(width: 10),
+
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isMe ? const Color(0xFF06B6D4) : _avatarColor(handle, rank),
+                border: isMe ? Border.all(color: Colors.white, width: 1.5) : null,
+              ),
+              child: Center(
+                child: Text(
+                  handle.isNotEmpty ? handle[0].toUpperCase() : '?',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          handle,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      if (isMe)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF06B6D4),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'YOU',
+                            style: TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.w900),
+                          ),
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            countryCode,
+                            style: const TextStyle(color: Color(0xFF06B6D4), fontSize: 9, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      if (tagline.isNotEmpty)
+                        Flexible(
+                          child: Text(
+                            '"$tagline"',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.65),
+                              fontSize: 11,
+                              fontStyle: FontStyle.italic,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        )
+                      else
+                        Text(
+                          'No slogan set',
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 11, fontStyle: FontStyle.italic),
+                        ),
+                      if (isActive) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF22C55E),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Text(
+                          'Online',
+                          style: TextStyle(color: Color(0xFF22C55E), fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            if (streak > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF9F43).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFF9F43).withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  '${streak}d 🔥',
+                  style: const TextStyle(color: Color(0xFFFF9F43), fontSize: 12, fontWeight: FontWeight.w900),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _avatarColor(String handle, int rank) {
+    final colors = [
+      const Color(0xFFEC4899),
+      const Color(0xFF8B5CF6),
+      const Color(0xFF3B82F6),
+      const Color(0xFF10B981),
+      const Color(0xFFF97316),
+      const Color(0xFF06B6D4),
+    ];
+    if (handle.isEmpty) return colors[0];
+    return colors[handle.codeUnitAt(0) % colors.length];
+  }
+
+  Widget _buildSpotlightHeader() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: PremiumGradientCard(
+        category: PremiumCardCategory.art,
+        waveVariant: 0,
+        borderRadius: 24,
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('🚀', style: TextStyle(fontSize: 18)),
+                      SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'DAILY SPOTLIGHT',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (_) => const ChampionSpotlightDialog(initialRank: 1),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF06B6D4),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('BOOK SPOTLIGHT 🚀', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Feature your project, music, or game at the top of the app and Explore tab for 24 hours!",
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChips(Map<String, int> countryCounts, int totalFetchedUsers, SyncProvider syncProvider) {
+    final bool isGlobal = _selectedFilter == 'GLOBAL';
+    final bool isUsa = _selectedFilter == 'US' || _selectedFilter == 'USA';
+    
+    final int globalDisplayCount = syncProvider.memberCount > 0 ? syncProvider.memberCount : totalFetchedUsers;
+    final int usaFetchedCount = countryCounts.entries
+        .where((e) => e.key == 'US' || e.key == 'USA')
+        .fold<int>(0, (sum, e) => sum + e.value);
+    final int usaDisplayCount = syncProvider.usaMemberCount > 0 ? syncProvider.usaMemberCount : usaFetchedCount;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () {
+              setState(() => _selectedFilter = 'GLOBAL');
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: isGlobal ? const Color(0xFF06B6D4) : const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isGlobal ? const Color(0xFF06B6D4) : Colors.white.withValues(alpha: 0.1),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('🌍', style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Global ($globalDisplayCount)',
+                    style: TextStyle(
+                      color: isGlobal ? Colors.black : Colors.white.withValues(alpha: 0.85),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () {
+              setState(() => _selectedFilter = 'US');
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: isUsa ? const Color(0xFF06B6D4) : const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isUsa ? const Color(0xFF06B6D4) : Colors.white.withValues(alpha: 0.1),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('🇺🇸', style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 6),
+                  Text(
+                    'USA ($usaDisplayCount)',
+                    style: TextStyle(
+                      color: isUsa ? Colors.black : Colors.white.withValues(alpha: 0.85),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

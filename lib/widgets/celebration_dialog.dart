@@ -1,9 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
-import '../config/theme.dart';
 import '../services/pulse_analytics_service.dart';
 import '../providers/sync_provider.dart';
+import 'premium_gradient_card.dart';
 
 class CelebrationDialog extends StatefulWidget {
   final Function(String) onNameSaved;
@@ -16,35 +17,32 @@ class CelebrationDialog extends StatefulWidget {
 class _CelebrationDialogState extends State<CelebrationDialog> with SingleTickerProviderStateMixin {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _taglineController = TextEditingController();
-  int _step = 0; // 0: Congrats, 1: Nickname/Tagline, 2: Scarcity/Share
+  int _step = 0;
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false, // Prevent accidental dismissal during the viral flow
+      canPop: false,
       child: Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Container(
-          padding: const EdgeInsets.all(32),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 40,
-                offset: const Offset(0, 10),
-              )
-            ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+            child: PremiumGradientCard(
+              category: PremiumCardCategory.spotlightTeal,
+              borderRadius: 32,
+              padding: const EdgeInsets.all(32),
+              child: SingleChildScrollView(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 400),
+                  child: _buildCurrentStep(),
+                ),
+              ),
+            ),
           ),
-        child: SingleChildScrollView(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 400),
-            child: _buildCurrentStep(),
-          ),
-        ),
         ),
       ),
     );
@@ -68,23 +66,35 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
       key: const ValueKey(0),
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.celebration, color: AppColors.trustBlue, size: 64),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.cyanAccent.withValues(alpha: 0.15),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.celebration_rounded, color: Colors.cyanAccent, size: 54),
+        ),
         const SizedBox(height: 24),
         const Text(
           "WAVE SECURED! 🌊",
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.5),
         ),
         const SizedBox(height: 12),
         const Text(
-          "You're officially live. You're now earning Pulse Points and helping the squad. That's big energy. ⚡",
+          "You're officially live and connected to the squad. That's big energy. ⚡",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, height: 1.4),
+          style: TextStyle(fontSize: 14, height: 1.5, color: Colors.white70),
         ),
         const SizedBox(height: 32),
         ElevatedButton(
           onPressed: () => setState(() => _step = 1),
-          style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 56)),
-          child: const Text("LFG! ➔"),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.cyanAccent,
+            foregroundColor: Colors.black,
+            minimumSize: const Size(double.infinity, 56),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          child: const Text("LFG! ➔", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         ),
       ],
     );
@@ -97,10 +107,10 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
       children: [
         const Text(
           "CLAIM YOUR IDENTITY",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.5),
         ),
         const SizedBox(height: 8),
-        const Text("Let the squad know who's leading.", style: TextStyle(color: AppColors.textSecondary)),
+        const Text("Let the squad know who's leading.", style: TextStyle(color: Colors.white70, fontSize: 13)),
         const SizedBox(height: 24),
         _buildTextField(_nameController, "Pick a Nickname...", error: _nameError),
         const SizedBox(height: 16),
@@ -108,8 +118,15 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
         const SizedBox(height: 24),
         ElevatedButton(
           onPressed: _isVerifying ? null : _verifyAndSave,
-          style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 56)),
-          child: _isVerifying ? const CircularProgressIndicator(color: Colors.white) : const Text("Save & Dominate"),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.cyanAccent,
+            foregroundColor: Colors.black,
+            minimumSize: const Size(double.infinity, 56),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          child: _isVerifying
+              ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+              : const Text("SAVE PROFILE 🚀", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
         ),
       ],
     );
@@ -118,12 +135,15 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
   Widget _buildTextField(TextEditingController controller, String hint, {String? error, IconData? icon}) {
     return TextField(
       controller: controller,
+      style: const TextStyle(color: Colors.white, fontSize: 14),
       decoration: InputDecoration(
         hintText: hint,
+        hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
         errorText: error,
-        prefixIcon: icon != null ? Icon(icon, size: 20) : null,
+        errorStyle: const TextStyle(color: Colors.redAccent),
+        prefixIcon: icon != null ? Icon(icon, size: 20, color: Colors.cyanAccent) : null,
         filled: true,
-        fillColor: Colors.grey[100],
+        fillColor: Colors.black.withValues(alpha: 0.25),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       ),
     );
@@ -135,15 +155,15 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
   void _verifyAndSave() async {
     final name = _nameController.text.trim();
     final tagline = _taglineController.text.trim();
-    
+
     if (name.isEmpty) {
       setState(() => _nameError = "Handle required!");
       return;
     }
-    
+
     setState(() => _isVerifying = true);
     final taken = await PulseAnalyticsService().isHandleTaken(name);
-    
+
     if (taken) {
       setState(() { _isVerifying = false; _nameError = "Handle taken! Try another."; });
     } else {
@@ -166,33 +186,48 @@ class _CelebrationDialogState extends State<CelebrationDialog> with SingleTicker
           key: const ValueKey(2),
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.timer_outlined, color: Colors.orange, size: 64),
+            const Icon(Icons.auto_awesome_rounded, color: Colors.amber, size: 54),
             const SizedBox(height: 16),
-            const Text("TIMER IS TICKING! ⏳", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+            const Text("BUILD YOUR SQUAD! 🚀", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
             const SizedBox(height: 12),
-            const Text("The Daily Reset happens every 24 hours. Climb to #1 on the leaderboard to set tomorrow's app wallpaper and spotlight your project!", textAlign: TextAlign.center),
-            const SizedBox(height: 12),
+            const Text(
+              "Share your personal squad code with friends to grow our community network and feature your work in Spotlight!",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: AppColors.trustBlue, borderRadius: BorderRadius.circular(16)),
-              child: Text(code, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 4)),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.4)),
+              ),
+              child: Text(
+                code,
+                style: const TextStyle(color: Colors.cyanAccent, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 4),
+              ),
             ),
             const SizedBox(height: 12),
-            const Text("Tell your bros to use this code when they join!", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text("Tell your bros to use this code when they join!", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white60)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () async {
                 const link = "https://github.com/fortunev16-lab/My-Squad/releases/download/omega/My.squad.apk";
-                Share.share("Yo! 🚀 Join the My Squad community and use my code [$code] so we both climb the Daily Leaderboard: $link");
+                Share.share("Yo! 🚀 Join the My Squad community and use my code [$code] to connect with us: $link");
                 if (context.mounted) Navigator.pop(context);
               },
-              icon: const Icon(Icons.share_rounded),
-              label: const Text("SHARE CODE & WIN SPOTLIGHT"),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.trustBlue, minimumSize: const Size(double.infinity, 60)),
+              icon: const Icon(Icons.share_rounded, color: Colors.black, size: 20),
+              label: const Text("SHARE SQUAD CODE", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 13)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.cyanAccent,
+                minimumSize: const Size(double.infinity, 56),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
             ),
           ],
         );
-      }
+      },
     );
   }
 }

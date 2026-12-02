@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/sync_provider.dart';
 import '../services/pulse_analytics_service.dart';
 import 'champion_spotlight_dialog.dart';
@@ -13,16 +15,46 @@ class LeaderboardSheet extends StatefulWidget {
   State<LeaderboardSheet> createState() => _LeaderboardSheetState();
 }
 
-class _LeaderboardSheetState extends State<LeaderboardSheet> {
+class _LeaderboardSheetState extends State<LeaderboardSheet> with AutomaticKeepAliveClientMixin {
   String? _myDeviceId;
   String _selectedFilter = 'GLOBAL';
   late Stream<DatabaseEvent> _leaderboardStream;
+
+  static Map<dynamic, dynamic>? _cachedMap;
+  static bool _hasLoadedOnce = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
     _initId();
+    _loadFromPrefs();
     _leaderboardStream = PulseAnalyticsService().getLeaderboardStream();
+  }
+
+  Future<void> _loadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? rawJson = prefs.getString('cached_leaderboard_json_v1');
+      if (rawJson != null && rawJson.isNotEmpty && !_hasLoadedOnce) {
+        final decoded = json.decode(rawJson);
+        if (decoded is Map && mounted) {
+          setState(() {
+            _cachedMap = Map<dynamic, dynamic>.from(decoded);
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveToPrefs(Map<dynamic, dynamic> map) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String encoded = json.encode(map);
+      await prefs.setString('cached_leaderboard_json_v1', encoded);
+    } catch (_) {}
   }
 
   Future<void> _initId() async {
@@ -32,6 +64,7 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Column(
       children: [
         _buildSpotlightHeader(),
@@ -77,16 +110,31 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
                   StreamBuilder<DatabaseEvent>(
                     stream: _leaderboardStream,
                     builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(40),
-                            child: CircularProgressIndicator(color: Color(0xFF06B6D4)),
-                          ),
-                        );
+                      if (snapshot.hasData && snapshot.data?.snapshot.value != null) {
+                        try {
+                          final raw = snapshot.data!.snapshot.value;
+                          if (raw is Map) {
+                            _cachedMap = Map<dynamic, dynamic>.from(raw);
+                            _hasLoadedOnce = true;
+                            _saveToPrefs(_cachedMap!);
+                          }
+                        } catch (_) {}
                       }
 
-                      if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
+                      final Map<dynamic, dynamic>? effectiveMap =
+                          (snapshot.hasData && snapshot.data?.snapshot.value != null && snapshot.data!.snapshot.value is Map)
+                              ? Map<dynamic, dynamic>.from(snapshot.data!.snapshot.value as Map)
+                              : _cachedMap;
+
+                      if (effectiveMap == null) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(40),
+                              child: CircularProgressIndicator(color: Color(0xFF06B6D4)),
+                            ),
+                          );
+                        }
                         return const Center(
                           child: Padding(
                             padding: EdgeInsets.all(40),
@@ -95,7 +143,7 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> {
                         );
                       }
 
-                      final map = snapshot.data!.snapshot.value as Map<dynamic, dynamic>;
+                      final map = effectiveMap;
                       final allEntries = map.entries.where((e) {
                         if (e.value is! Map) return false;
                         final u = Map<dynamic, dynamic>.from(e.value as Map);

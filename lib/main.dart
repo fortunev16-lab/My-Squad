@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -300,11 +301,20 @@ class MainContainerState extends State<MainContainer> with WidgetsBindingObserve
   }
 }
 
-class LeaderboardPage extends StatelessWidget {
+class LeaderboardPage extends StatefulWidget {
   const LeaderboardPage({super.key});
 
   @override
+  State<LeaderboardPage> createState() => _LeaderboardPageState();
+}
+
+class _LeaderboardPageState extends State<LeaderboardPage> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     return const SafeArea(
       child: LeaderboardSheet(),
     );
@@ -686,9 +696,15 @@ class DiscoveryPage extends StatefulWidget {
   State<DiscoveryPage> createState() => _DiscoveryPageState();
 }
 
-class _DiscoveryPageState extends State<DiscoveryPage> {
+class _DiscoveryPageState extends State<DiscoveryPage> with AutomaticKeepAliveClientMixin {
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
+
+  static List<Map<String, dynamic>>? _cachedItems;
+  static bool _hasLoadedOnce = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   final List<Map<String, dynamic>> _defaultPromotions = [
     {
@@ -724,6 +740,30 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
   void initState() {
     super.initState();
     _searchController.addListener(_onSearchChanged);
+    _loadFromPrefs();
+  }
+
+  Future<void> _loadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? rawJson = prefs.getString('cached_promotions_json_v1');
+      if (rawJson != null && rawJson.isNotEmpty && !_hasLoadedOnce) {
+        final decoded = json.decode(rawJson);
+        if (decoded is List && mounted) {
+          setState(() {
+            _cachedItems = decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveToPrefs(List<Map<String, dynamic>> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String encoded = json.encode(items);
+      await prefs.setString('cached_promotions_json_v1', encoded);
+    } catch (_) {}
   }
 
   void _onSearchChanged() {
@@ -836,6 +876,7 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return StreamBuilder<DatabaseEvent>(
       stream: FirebaseDatabase.instance.ref().child('promotions').onValue,
       builder: (context, snapshot) {
@@ -843,6 +884,15 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
 
         if (snapshot.hasData && snapshot.data!.snapshot.value != null) {
           items = _parsePromotions(snapshot.data!.snapshot.value);
+          if (items.isNotEmpty) {
+            _cachedItems = List.from(items);
+            _hasLoadedOnce = true;
+            _saveToPrefs(_cachedItems!);
+          }
+        }
+
+        if (items.isEmpty && _cachedItems != null && _cachedItems!.isNotEmpty) {
+          items = List.from(_cachedItems!);
         }
 
         if (items.isEmpty) {
@@ -1217,9 +1267,13 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends State<ProfilePage> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final provider = context.watch<SyncProvider>();
     return SafeArea(
       child: SingleChildScrollView(

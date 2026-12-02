@@ -34,6 +34,9 @@ void main() async {
   
   try {
     await Firebase.initializeApp();
+    try {
+      FirebaseDatabase.instance.setPersistenceEnabled(true);
+    } catch (_) {}
   } catch (e) {
      debugPrint("SYSLOG: Application Context: Service node initialization deferred: $e");
   }
@@ -308,11 +311,20 @@ class LeaderboardPage extends StatelessWidget {
   }
 }
 
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
 
   @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final provider = context.watch<SyncProvider>();
 
     return SafeArea(

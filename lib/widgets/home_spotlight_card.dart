@@ -84,10 +84,16 @@ class HomeSpotlightCard extends StatefulWidget {
   State<HomeSpotlightCard> createState() => _HomeSpotlightCardState();
 }
 
-class _HomeSpotlightCardState extends State<HomeSpotlightCard> {
+class _HomeSpotlightCardState extends State<HomeSpotlightCard> with AutomaticKeepAliveClientMixin {
   late Stream<DatabaseEvent> _spotlightStream;
   late final PageController _pageController;
   int _currentPage = 0;
+
+  static Map<int, Map<String, dynamic>>? _cachedSpotlights;
+  static bool _hasLoadedOnce = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -112,6 +118,7 @@ class _HomeSpotlightCardState extends State<HomeSpotlightCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return StreamBuilder<DatabaseEvent>(
       stream: _spotlightStream,
       builder: (context, snapshot) {
@@ -135,7 +142,14 @@ class _HomeSpotlightCardState extends State<HomeSpotlightCard> {
               }
             }
           } catch (_) {}
+
+          _cachedSpotlights = Map.from(rankSpotlights);
+          _hasLoadedOnce = true;
         }
+
+        final bool isWaitingWithoutCache = !snapshot.hasData && !_hasLoadedOnce;
+        final Map<int, Map<String, dynamic>> effectiveSpotlights =
+            snapshot.hasData ? rankSpotlights : (_cachedSpotlights ?? {});
 
         return Column(
           children: [
@@ -147,7 +161,15 @@ class _HomeSpotlightCardState extends State<HomeSpotlightCard> {
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 itemBuilder: (context, index) {
                   final int rank = index + 1;
-                  final data = rankSpotlights[rank];
+
+                  if (isWaitingWithoutCache) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: _buildLoadingSkeletonCard(rank),
+                    );
+                  }
+
+                  final data = effectiveSpotlights[rank];
 
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -186,6 +208,78 @@ class _HomeSpotlightCardState extends State<HomeSpotlightCard> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildLoadingSkeletonCard(int rank) {
+    final palette = _paletteFor(rank);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [palette.gradientStart, palette.gradientEnd],
+        ),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: palette.borderColor.withValues(alpha: 0.3),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: palette.glowColor.withValues(alpha: 0.1),
+            blurRadius: 16,
+            spreadRadius: -2,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GlassMosaicOverlay(
+                variant: rank,
+                theme: palette.mosaicTheme,
+                primaryTint: palette.rankTextColor,
+                opacityMultiplier: 0.6,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(palette.rankTextColor),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    "SYNCING SPOTLIGHT #$rank...",
+                    style: TextStyle(
+                      color: palette.rankTextColor.withValues(alpha: 0.8),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "Connecting to My Squad Network...",
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

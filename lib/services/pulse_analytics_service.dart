@@ -180,27 +180,38 @@ class PulseAnalyticsService {
   }
 
   Future<bool> isHandleTaken(String handle) async {
-    final snapshot = await _db.child('leaderboard').get();
-    if (snapshot.exists && snapshot.value is Map) {
-      final myId = await getDeviceId();
-      final map = snapshot.value as Map<dynamic, dynamic>;
-      
-      final now = DateTime.now().millisecondsSinceEpoch;
-      const thirtyDays = 1000 * 60 * 60 * 24 * 30;
-      final targetLower = handle.trim().toLowerCase();
+    final targetLower = handle.trim().toLowerCase();
+    if (targetLower.isEmpty) return false;
 
-      return map.entries.any((e) {
-        if (e.key == myId) return false;
-        if (e.value is! Map) return false;
-        final userData = Map<dynamic, dynamic>.from(e.value as Map);
-        final existingName = extractNickname(userData);
-        if (existingName.isEmpty) return false;
-        if (existingName.toLowerCase() != targetLower) return false;
+    try {
+      final handleSnap = await _db.child('handles').child(targetLower).get();
+      if (handleSnap.exists && handleSnap.value != null) {
+        final existingUid = handleSnap.value.toString();
+        final myId = await getDeviceId();
+        if (existingUid != myId) return true;
+      }
+    } catch (_) {}
 
-        final lastActive = userData['last_active'] as int? ?? userData['lastSeen'] as int? ?? 0;
-        return (now - lastActive) < thirtyDays;
-      });
+    try {
+      final querySnap = await _db.child('leaderboard').orderByChild('handle').equalTo(handle.trim()).get();
+      if (querySnap.exists && querySnap.value is Map) {
+        final myId = await getDeviceId();
+        final map = querySnap.value as Map<dynamic, dynamic>;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        const thirtyDays = 1000 * 60 * 60 * 24 * 30;
+
+        return map.entries.any((e) {
+          if (e.key == myId) return false;
+          if (e.value is! Map) return false;
+          final userData = Map<dynamic, dynamic>.from(e.value as Map);
+          final lastActive = userData['last_active'] as int? ?? userData['lastSeen'] as int? ?? 0;
+          return (now - lastActive) < thirtyDays;
+        });
+      }
+    } catch (e) {
+      debugPrint("SYSLOG: Failed handle check query: $e");
     }
+
     return false;
   }
 
@@ -245,7 +256,7 @@ class PulseAnalyticsService {
 
   Future<void> recordConnectionToggle(bool isOnline) async {
     final id = await getDeviceId();
-    final timestamp = ServerValue.timestamp;
+    const timestamp = ServerValue.timestamp;
     
     final updates = <String, dynamic>{
       'uid': id,
@@ -336,6 +347,9 @@ class PulseAnalyticsService {
 
     await _db.child('leaderboard').child(id).update(stats);
     await _db.child('codes').child(myCode).set(id);
+    if (effectiveHandle.isNotEmpty && !effectiveHandle.startsWith('Friend_')) {
+      await _db.child('handles').child(effectiveHandle.trim().toLowerCase()).set(id);
+    }
 
     _getUserCountry().then((freshCountry) async {
       if (freshCountry != 'XX' && freshCountry != currentCountry) {

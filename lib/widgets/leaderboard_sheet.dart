@@ -175,8 +175,8 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> with AutomaticKeepA
                         final aMap = Map<dynamic, dynamic>.from(a.value as Map);
                         final bMap = Map<dynamic, dynamic>.from(b.value as Map);
                         
-                        final aStreak = aMap['streak'] as int? ?? 0;
-                        final bStreak = bMap['streak'] as int? ?? 0;
+                        final aStreak = (aMap['streak'] as num?)?.toInt() ?? 0;
+                        final bStreak = (bMap['streak'] as num?)?.toInt() ?? 0;
                         if (bStreak != aStreak) return bStreak.compareTo(aStreak);
 
                         final aActive = aMap['active'] == true ? 1 : 0;
@@ -225,7 +225,7 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> with AutomaticKeepA
                                   final countryCode = (user['country'] as String? ?? 'XX').toUpperCase();
                                   final tagline = user['tagline'] as String? ?? '';
                                   final isActive = user['active'] == true;
-                                  final streak = user['streak'] as int? ?? 0;
+                                  final streak = (user['streak'] as num?)?.toInt() ?? 0;
 
                                   return _buildRankRow(
                                     rank: index + 1,
@@ -253,7 +253,7 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> with AutomaticKeepA
                                   final countryCode = (user['country'] as String? ?? 'XX').toUpperCase();
                                   final tagline = user['tagline'] as String? ?? '';
                                   final isActive = user['active'] == true;
-                                  final streak = user['streak'] as int? ?? 0;
+                                  final streak = (user['streak'] as num?)?.toInt() ?? 0;
 
                                   return _buildRankRow(
                                     rank: i + 1,
@@ -344,7 +344,7 @@ class _LeaderboardSheetState extends State<LeaderboardSheet> with AutomaticKeepA
     final handle = PulseAnalyticsService.extractNickname(userMap);
     final tagline = userMap['tagline'] as String? ?? '';
     final isActive = userMap['active'] == true;
-    final streak = userMap['streak'] as int? ?? 0;
+    final streak = (userMap['streak'] as num?)?.toInt() ?? 0;
 
     return Column(
       mainAxisSize: MainAxisSize.min,

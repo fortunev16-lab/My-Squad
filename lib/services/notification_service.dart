@@ -169,31 +169,35 @@ class NotificationService {
   }
 
   Future<void> _scheduleDailyDiagnostic() async {
-    final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'daily_integrity_channel',
-      'System Integrity',
-      channelDescription: 'Daily community sync',
-      importance: Importance.low,
-      priority: Priority.low,
-      enableVibration: false,
-      playSound: false,
-    );
+    try {
+      final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+        'daily_integrity_channel',
+        'System Integrity',
+        channelDescription: 'Daily community sync',
+        importance: Importance.low,
+        priority: Priority.low,
+        enableVibration: false,
+        playSound: false,
+      );
 
-    final NotificationDetails platformDetails = NotificationDetails(android: androidDetails);
+      final NotificationDetails platformDetails = NotificationDetails(android: androidDetails);
 
-    await _notifications.zonedSchedule(
-      101,
-      'Ready to sync with the Squad',
-      'Verify link integrity and secure your squad link for the day.',
-      _nextInstanceOfTime(8, 30),
-      platformDetails,
-      payload: 'trigger_sync',
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+      await _notifications.zonedSchedule(
+        101,
+        'Ready to sync with the Squad',
+        'Verify link integrity and secure your squad link for the day.',
+        _nextInstanceOfTime(8, 30),
+        platformDetails,
+        payload: 'trigger_sync',
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
 
-    debugPrint("SYSLOG: Application Context: Connectivity maintenance task scheduled.");
+      debugPrint("SYSLOG: Application Context: Connectivity maintenance task scheduled.");
+    } catch (e) {
+      debugPrint("SYSLOG: Connectivity maintenance task schedule deferred: $e");
+    }
   }
 
   tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {

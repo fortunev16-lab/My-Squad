@@ -103,24 +103,18 @@ class _ChampionSpotlightDialogState extends State<ChampionSpotlightDialog> {
   Future<String> _uploadToCloudinaryOrBase64(XFile file) async {
     try {
       final Uri uri = Uri.parse('https://api.cloudinary.com/v1_1/dmqceqtbw/image/upload');
-      final presets = ['squad_wallpapers', 'ml_default', 'unsigned_preset', 'preset_1'];
-      
-      for (final preset in presets) {
-        try {
-          final request = http.MultipartRequest('POST', uri)
-            ..fields['upload_preset'] = preset
-            ..files.add(await http.MultipartFile.fromPath('file', file.path));
+      final request = http.MultipartRequest('POST', uri)
+        ..fields['upload_preset'] = 'squad_wallpapers'
+        ..files.add(await http.MultipartFile.fromPath('file', file.path));
 
-          final streamedResponse = await request.send().timeout(const Duration(seconds: 6));
-          if (streamedResponse.statusCode == 200) {
-            final respStr = await streamedResponse.stream.bytesToString();
-            final Map<String, dynamic> data = json.decode(respStr);
-            final String? url = data['secure_url'] as String?;
-            if (url != null && url.isNotEmpty) {
-              return url;
-            }
-          }
-        } catch (_) {}
+      final streamedResponse = await request.send().timeout(const Duration(seconds: 3));
+      if (streamedResponse.statusCode == 200) {
+        final respStr = await streamedResponse.stream.bytesToString();
+        final Map<String, dynamic> data = json.decode(respStr);
+        final String? url = data['secure_url'] as String?;
+        if (url != null && url.isNotEmpty) {
+          return url;
+        }
       }
     } catch (_) {}
 
@@ -143,89 +137,10 @@ class _ChampionSpotlightDialogState extends State<ChampionSpotlightDialog> {
       return;
     }
 
-    setState(() {
-      _isUploading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      String uploadedUrl = 'https://res.cloudinary.com/dmqceqtbw/image/upload/v1783013476/back_t3tv9n.png';
-      if (_selectedImage != null) {
-        uploadedUrl = await _uploadToCloudinaryOrBase64(_selectedImage!);
-      }
-
-      final String title = _titleController.text.trim();
-      final String shoutout = _shoutoutController.text.trim();
-      final String link = formatWebsiteUrl(_linkController.text);
-
-      // Never put raw base64 data URIs into a mailto: body (causes giant garbled text).
-      final String emailImageLine = uploadedUrl.startsWith('data:image')
-          ? "Artwork: Uploaded in app (please attach your image to this email as backup)"
-          : "Image URL: $uploadedUrl";
-
-      final String emailSubject = Uri.encodeComponent(
-        "Spotlight Booking Spot #$_selectedRank ($_currentPrice USD) - $title",
-      );
-      final String emailBody = Uri.encodeComponent(
-        "Hey My Squad Team!\n\n"
-        "I want to book Spotlight Spot #$_selectedRank ($_currentPrice USD) for my project.\n\n"
-        "Project Title: $title\n"
-        "Category: $_selectedCategory\n"
-        "Pitch: ${shoutout.isNotEmpty ? shoutout : 'Featured on My Squad Spotlight'}\n"
-        "Link: ${link.isNotEmpty ? link : 'N/A'}\n"
-        "$emailImageLine\n\n"
-        "Please reply with your PayPal account details so I can complete payment within 1 hour. Thanks!",
-      );
-
-      final Uri mailtoUri = Uri.parse(
-        "mailto:my.squad.global@gmail.com?subject=$emailSubject&body=$emailBody",
-      );
-
-      bool launched = false;
-      try {
-        launched = await launchUrl(mailtoUri, mode: LaunchMode.externalApplication);
-      } catch (_) {
-        launched = false;
-      }
-
-      if (!mounted) return;
-      setState(() => _isUploading = false);
-
-      if (!launched) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: Colors.redAccent,
-            content: Text("❌ Could not open email app. Please email my.squad.global@gmail.com first."),
-          ),
-        );
-        return;
-      }
-
-      await _showPayPalPaymentConfirmationDialog(
-        title: title,
-        shoutout: shoutout,
-        link: link,
-        uploadedUrl: uploadedUrl,
-      );
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isUploading = false;
-          _errorMessage = "Submission error: $e";
-        });
-      }
-    }
-  }
-
-  Future<void> _showPayPalPaymentConfirmationDialog({
-    required String title,
-    required String shoutout,
-    required String link,
-    required String uploadedUrl,
-  }) async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
+    // 1. Show Payment Confirmation Dialog FIRST so user knows what's happening
     final bool? confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -300,18 +215,67 @@ class _ChampionSpotlightDialogState extends State<ChampionSpotlightDialog> {
       ),
     );
 
-    if (confirmed != true) {
-      messenger.showSnackBar(
-        const SnackBar(
-          backgroundColor: Color(0xFF334155),
-          content: Text("Spotlight post cancelled — nothing was published."),
-        ),
-      );
-      if (mounted) navigator.pop();
-      return;
-    }
+    if (confirmed != true) return;
+
+    if (!mounted) return;
+    setState(() {
+      _isUploading = true;
+      _errorMessage = null;
+    });
 
     try {
+      String uploadedUrl = 'https://res.cloudinary.com/dmqceqtbw/image/upload/v1783013476/back_t3tv9n.png';
+      if (_selectedImage != null) {
+        uploadedUrl = await _uploadToCloudinaryOrBase64(_selectedImage!);
+      }
+
+      final String title = _titleController.text.trim();
+      final String shoutout = _shoutoutController.text.trim();
+      final String link = formatWebsiteUrl(_linkController.text);
+
+      // Strict safeguard: NEVER put base64 or long data strings into the email body
+      final bool isCleanWebUrl = (uploadedUrl.startsWith('http://') || uploadedUrl.startsWith('https://')) && uploadedUrl.length < 300;
+      final String emailImageLine = isCleanWebUrl
+          ? "Image URL: $uploadedUrl"
+          : "Artwork: Image selected in app (please attach your image file to this email if needed)";
+
+      final Uri mailtoUri = Uri(
+        scheme: 'mailto',
+        path: 'my.squad.global@gmail.com',
+        queryParameters: {
+          'subject': "Spotlight Booking Spot #$_selectedRank ($_currentPrice USD) - $title",
+          'body': "Hey My Squad Team!\n\n"
+              "I want to book Spotlight Spot #$_selectedRank ($_currentPrice USD) for my project.\n\n"
+              "Project Title: $title\n"
+              "Category: $_selectedCategory\n"
+              "Pitch: ${shoutout.isNotEmpty ? shoutout : 'Featured on My Squad Spotlight'}\n"
+              "Link: ${link.isNotEmpty ? link : 'N/A'}\n"
+              "$emailImageLine\n\n"
+              "Please reply with your PayPal account details so I can complete payment within 1 hour. Thanks!",
+        },
+      );
+
+      bool launched = false;
+      try {
+        if (await canLaunchUrl(mailtoUri)) {
+          launched = await launchUrl(mailtoUri);
+        } else {
+          launched = await launchUrl(mailtoUri);
+        }
+      } catch (_) {
+        launched = false;
+      }
+
+      if (!launched) {
+        messenger.showSnackBar(
+          const SnackBar(
+            backgroundColor: Color(0xFF334155),
+            content: Text("ℹ️ Email app did not open automatically. Please email my.squad.global@gmail.com directly."),
+          ),
+        );
+      }
+
+      // Book spotlight in RTDB
       await PulseAnalyticsService().bookPaidSpotlight(
         rank: _selectedRank,
         projectTitle: title,
@@ -323,6 +287,8 @@ class _ChampionSpotlightDialogState extends State<ChampionSpotlightDialog> {
         mpesaRef: "EMAIL_BOOKING",
       );
 
+      if (mounted) setState(() => _isUploading = false);
+
       messenger.showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFF10B981),
@@ -332,14 +298,15 @@ class _ChampionSpotlightDialogState extends State<ChampionSpotlightDialog> {
           ),
         ),
       );
+
       if (mounted) navigator.pop();
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.redAccent,
-          content: Text("❌ Spotlight post failed: $e"),
-        ),
-      );
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+          _errorMessage = "Submission error: $e";
+        });
+      }
     }
   }
 

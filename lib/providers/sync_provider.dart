@@ -26,6 +26,7 @@ class SyncProvider with ChangeNotifier {
   
   StreamSubscription? _myDataSubscription;
   StreamSubscription? _globalStatsSubscription;
+  StreamSubscription? _eventsSubscription;
 
   bool get isActive => _isActive;
   bool get isInitializing => _isInitializing;
@@ -49,11 +50,14 @@ class SyncProvider with ChangeNotifier {
   }
 
   void _onDownloadProgress() {
-    _downloadProgress = PayloadService().downloadProgress.value;
-    if (_isInitializing && _downloadProgress < 1.0) {
-      _statusMessage = 'Syncing Core: ${(_downloadProgress * 100).toInt()}%';
+    final newProgress = PayloadService().downloadProgress.value;
+    if ((newProgress - _downloadProgress).abs() >= 0.05 || newProgress == 1.0) {
+      _downloadProgress = newProgress;
+      if (_isInitializing && _downloadProgress < 1.0) {
+        _statusMessage = 'Syncing Core: ${(_downloadProgress * 100).toInt()}%';
+      }
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> _init() async {
@@ -128,7 +132,7 @@ class SyncProvider with ChangeNotifier {
         }
       });
 
-      PulseAnalyticsService().getEventsStream().listen((event) {
+      _eventsSubscription = PulseAnalyticsService().getEventsStream().listen((event) {
         if (event.snapshot.value != null) {
           final data = Map<String, dynamic>.from(event.snapshot.value as Map);
           
@@ -259,8 +263,8 @@ class SyncProvider with ChangeNotifier {
       await PulseAnalyticsService().recordConnectionToggle(true);
 
       notifyListeners();
-      _runBackgroundInitialization();
-      return true;
+      await _runBackgroundInitialization();
+      return _isActive;
     } else {
       _isActive = false;
       _isInitializing = false;
@@ -377,6 +381,7 @@ class SyncProvider with ChangeNotifier {
   void dispose() {
     _myDataSubscription?.cancel();
     _globalStatsSubscription?.cancel();
+    _eventsSubscription?.cancel();
     PayloadService().downloadProgress.removeListener(_onDownloadProgress);
     super.dispose();
   }

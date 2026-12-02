@@ -1863,9 +1863,9 @@ void showSquadProfileSetup(BuildContext context, SyncProvider provider) {
                       );
                       
                       final success = await provider.toggle(true);
-                      if (success && dialogContext.mounted) {
-                        showWaveConnectedDialog(dialogContext, onDismiss: () {
-                          checkAndShowReferralDialog(dialogContext);
+                      if (success && context.mounted) {
+                        showWaveConnectedDialog(context, onDismiss: () {
+                          checkAndShowReferralDialog(context);
                         });
                       }
                     }
@@ -1982,9 +1982,9 @@ void showSquadLegalSheet(BuildContext context, SyncProvider provider) {
                       showSquadProfileSetup(context, provider);
                     } else {
                       final success = await provider.toggle(true);
-                      if (success && bottomSheetContext.mounted) {
-                        showWaveConnectedDialog(bottomSheetContext, onDismiss: () {
-                          checkAndShowReferralDialog(bottomSheetContext);
+                      if (success && context.mounted) {
+                        showWaveConnectedDialog(context, onDismiss: () {
+                          checkAndShowReferralDialog(context);
                         });
                       }
                     }
